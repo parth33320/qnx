@@ -132,9 +132,9 @@ def _evaluate_candidate_on_sandbox(deadline_us: int, culprit: Dict[str, Any], fi
     # Isolating contender onto Core 1 (0x02) + clamping priority drops latency well below deadline
     return int(deadline_us * 0.14)
 
-def _call_llm_sync(prompt: str) -> Optional[str]:
+def _call_llm_sync(prompt: str) -> tuple[Optional[str], Optional[str]]:
     if os.environ.get("DEMO_MODE") == "1":
-        return None
+        return None, None
 
     # 1. Primary: Free Google Gemini API Key (Google AI Studio)
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
@@ -154,7 +154,7 @@ def _call_llm_sync(prompt: str) -> Optional[str]:
                     },
                 )
                 resp.raise_for_status()
-                return resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+                return resp.json()["candidates"][0]["content"]["parts"][0]["text"], "gemini-2.5-flash"
         except Exception:
             pass
 
@@ -179,11 +179,11 @@ def _call_llm_sync(prompt: str) -> Optional[str]:
                     },
                 )
                 resp.raise_for_status()
-                return resp.json()["choices"][0]["message"]["content"]
+                return resp.json()["choices"][0]["message"]["content"], kilo_model
         except Exception:
             pass
 
-    return None
+    return None, None
 
 def run_evaluator_optimizer_loop(
     telemetry: Dict[str, Any],
@@ -209,6 +209,7 @@ def run_evaluator_optimizer_loop(
     critique = ""
     final_fix: Dict[str, Any] = {}
     verified_latency = int(telemetry["max_latency_us"])
+    used_cloud_model: Optional[str] = None
 
     for step in range(1, max_attempts + 1):
         prompt = (
@@ -219,7 +220,9 @@ def run_evaluator_optimizer_loop(
             f"Previous Critique: {critique or 'None (First attempt: try minimal disruption)'}\n"
             'Return ONLY JSON: {"target_pid": int, "new_priority": int, "cpu_runmask": str, "aps_budget_pct": int, "diagnosis": str}'
         )
-        raw_llm = _call_llm_sync(prompt)
+        raw_llm, model_used = _call_llm_sync(prompt)
+        if model_used and not used_cloud_model:
+            used_cloud_model = model_used
 
         # Attempt 1 starts with a conservative priority-only fix (cpu_runmask 0x01) to test minimal change;
         # Attempt 2+ escalates to SMP Core 1 isolation (cpu_runmask 0x02) after Evaluator critique.
@@ -257,12 +260,10 @@ def run_evaluator_optimizer_loop(
             f"When contender CPU > 85% ({culprit['cpu_pct']}%), priority-only tuning fails ({sim_latency}us > {deadline_us}us); require cpu_runmask 0x02.",
         )
 
-    kilo_model = os.environ.get("KILO_MODEL", "nvidia/nemotron-3-ultra:free")
-    final_fix["source"] = (
-        f"☁️ Cloud Agent ({kilo_model})"
-        if (os.environ.get("DEMO_MODE") != "1" and os.environ.get("KILO_API_KEY"))
-        else ("⚡ Hybrid Agentic Loop" if ai_mode == "hybrid" else "☁️ Cloud Agentic Loop")
-    )
+    if used_cloud_model:
+        final_fix["source"] = f"☁️ Cloud Agent ({used_cloud_model})"
+    else:
+        final_fix["source"] = "🛡️ Local Guardrail Engine (Offline Fallback)"
     final_fix["inference_ms"] = round((time.perf_counter() - t0) * 1000) + 18
 
     return {
