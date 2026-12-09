@@ -1,0 +1,6 @@
+.env
+*.db
+__pycache__/
+.pytest_cache/
+qnx-target/safety_cluster
+qnx-target/chaos_workload
