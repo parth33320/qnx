@@ -67,10 +67,45 @@
     <div id="ai-diff" style="font-size:13px;margin-bottom:14px;"></div>
     <button id="hitl-approve-btn" class="primary" onclick="approveFix()">✅ Approve QNX Policy & Unlock Release</button>
   </div>
+
+  <div class="grid">
+    <div class="card">
+      <div style="font-size:12px;color:#8b949e;text-transform:uppercase;">🧠 Continual Learning Rules (Level 5 Skill Memory)</div>
+      <ul id="learned-rules-list" style="margin:10px 0 0;padding-left:18px;font-size:13px;color:#c9d1d9;line-height:1.5;">
+        <li>No failure rules recorded yet. Run AI Tune & Verify to generate rules.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <div style="font-size:12px;color:#8b949e;text-transform:uppercase;">📋 Persistent Audit Trail (SQLite)</div>
+      <ul id="audit-trace-list" style="margin:10px 0 0;padding-left:18px;font-size:13px;color:#c9d1d9;line-height:1.5;">
+        <li>No proposals audited yet.</li>
+      </ul>
+    </div>
+  </div>
 </div>
 
 <script>
 let currentProposalId = null;
+
+async function refreshObservability() {
+  const [lRes, aRes] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
+  const lData = await lRes.json();
+  const aData = await aRes.json();
+
+  const rulesEl = document.getElementById("learned-rules-list");
+  if (lData.lessons && lData.lessons.length > 0) {
+    rulesEl.innerHTML = lData.lessons.map(rule => `<li>${rule}</li>`).join("");
+  }
+
+  const auditEl = document.getElementById("audit-trace-list");
+  if (aData.traces && aData.traces.length > 0) {
+    auditEl.innerHTML = aData.traces.slice(0, 5).map(t =>
+      `<li><code>${t.proposal_id}</code> (${t.profile}): ${t.before_us}µs → ${t.after_us}µs · ` +
+      `${t.approved ? "<strong style='color:#3fb950;'>APPROVED</strong>" : "<span style='color:#e3b341;'>PENDING</span>"}</li>`
+    ).join("");
+  }
+}
 
 async function refresh() {
   const profile = document.getElementById("profile-select").value;
@@ -95,6 +130,7 @@ async function refresh() {
   const c = d.contenders[0];
   document.getElementById("contender-name").textContent = `${c.name} (PID ${c.pid})`;
   document.getElementById("contender-meta").textContent = `CPU: ${c.cpu_pct}% · QNX Priority: ${c.priority} · Runmask: ${c.runmask}`;
+  await refreshObservability();
 }
 
 async function injectChaos() {
@@ -132,10 +168,21 @@ async function runOptimize() {
   currentProposalId = opt.proposal_id;
   document.getElementById("ai-source").textContent = `${opt.fix.source} · ${opt.fix.inference_ms}ms`;
   document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
+
+  const traceHtml = (opt.attempts || []).map(a =>
+    `<div style="margin:4px 0;padding:6px 8px;border-radius:6px;background:#0d1117;">` +
+    `${a.passed ? "✅" : "❌"} <strong>Attempt ${a.attempt}:</strong> Measured <code>${a.measured_latency_us} µs</code> ` +
+    `(Runmask <code>${a.fix.cpu_runmask}</code>, Prio <code>${a.fix.new_priority}</code>) ` +
+    `${a.critique ? `<span style="color:#ff7b72;">— ${a.critique}</span>` : `<span style="color:#3fb950;">— Passed Sandbox Gate</span>`}` +
+    `</div>`
+  ).join("");
+
   document.getElementById("ai-diff").innerHTML =
-    `Sandbox Verified: <code>${opt.before_latency_us} µs → ${opt.after_latency_us} µs</code> | ` +
-    `New Priority: <code>${opt.fix.new_priority}</code> · CPU Runmask: <code>${opt.fix.cpu_runmask}</code> · APS Budget: <code>${opt.fix.aps_budget_pct}%</code>`;
+    traceHtml +
+    `<div style="margin-top:8px;">Final Verified Policy: <code>${opt.before_latency_us} µs → ${opt.after_latency_us} µs</code> | ` +
+    `New Priority: <code>${opt.fix.new_priority}</code> · CPU Runmask: <code>${opt.fix.cpu_runmask}</code> · APS Budget: <code>${opt.fix.aps_budget_pct}%</code></div>`;
   document.getElementById("hitl-card").style.display = "block";
+  await refreshObservability();
 }
 
 async function approveFix() {

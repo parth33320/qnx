@@ -1,0 +1,3 @@
+[
+  "When contender CPU > 85% (95.4%), priority-only tuning fails (21600us > 16000us); require cpu_runmask 0x02."
+]

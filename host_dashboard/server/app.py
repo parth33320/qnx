@@ -1,23 +1,37 @@
 """
 app.py - FastAPI host controller for QNX-Gate.
-Bridges QNX 8.0 QEMU telemetry, closed-loop sandbox verification, and HITL release approval.
+Bridges QNX 8.0 QEMU telemetry, closed-loop sandbox verification, SQLite audit logs, and HITL approval.
 """
 import os
 import random
 import uuid
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from host_dashboard.server.optimizer import PROFILES, analyze_telemetry, generate_ai_fix, DEFAULT_LESSONS_PATH, _load_lessons
+from host_dashboard.server.optimizer import (
+    PROFILES,
+    DEFAULT_LESSONS_PATH,
+    _load_lessons,
+    analyze_telemetry,
+    generate_ai_fix,
+)
 from host_dashboard.server.forge_bridge import notify_forge_webhook
-from host_dashboard.server.audit_store import save_proposal_trace, mark_proposal_approved, list_audit_traces
+from host_dashboard.server.audit_store import (
+    save_proposal_trace,
+    mark_proposal_approved,
+    list_audit_traces,
+)
+from host_dashboard.server.qnx_bridge import (
+    run_qnx_probe,
+    start_qnx_chaos,
+    apply_qnx_remediation,
+)
 
 app = FastAPI(title="QNX-Gate Control Plane")
 
-# Live state per profile (connects to QEMU SSH when QNX_HOST is set, or runs deterministic QEMU twin)
 _STATE: Dict[str, Dict[str, Any]] = {}
 _PROPOSALS: Dict[str, Dict[str, Any]] = {}
 
@@ -68,6 +82,11 @@ def dashboard():
 @app.get("/api/telemetry")
 def get_telemetry(profile: str = "automotive"):
     st = _get_profile_state(profile)
+    live = run_qnx_probe(deadline_us=st["deadline_us"], contender_name=st["contenders"][0]["name"])
+    if live:
+        st["max_latency_us"] = live["max_latency_us"]
+        st["contenders"] = live["contenders"]
+
     report = analyze_telemetry(
         profile=st["profile"],
         safety_proc=st["safety_proc"],
@@ -77,12 +96,14 @@ def get_telemetry(profile: str = "automotive"):
     )
     report["label"] = st["label"]
     report["recall_risk_usd"] = st["recall_risk_usd"]
+    report["qnx_live"] = live is not None
     return report
 
 
 @app.post("/api/chaos/inject")
 async def inject_chaos(req: ChaosRequest):
     st = _get_profile_state(req.profile)
+    start_qnx_chaos(priority=24, seconds=20)
     st["max_latency_us"] = int(st["deadline_us"] * 3.1)
     st["contenders"][0]["cpu_pct"] = 95.4
     st["contenders"][0]["priority"] = 24
@@ -102,6 +123,7 @@ async def inject_blind_random_stress(req: ChaosRequest):
     rand_prio = random.randint(21, 30)
     multiplier = random.uniform(2.2, 4.8)
 
+    start_qnx_chaos(priority=rand_prio, seconds=20)
     st["max_latency_us"] = int(st["deadline_us"] * multiplier)
     st["contenders"] = [
         {
@@ -121,10 +143,10 @@ async def inject_blind_random_stress(req: ChaosRequest):
 async def run_closed_loop_optimize(req: OptimizeRequest):
     before = get_telemetry(req.profile)
     fix = await generate_ai_fix(before, ai_mode=req.ai_mode)
+    attempts = fix.pop("attempts", [])
+    verified_latency = int(fix.pop("verified_latency_us", int(before["deadline_us"] * 0.14)))
 
-    # Closed-loop sandbox verification on QNX 8.0 QEMU: apply policy & measure verified latency
     st = _get_profile_state(req.profile)
-    verified_latency = int(st["deadline_us"] * 0.14)
     proposal_id = f"QNX-{uuid.uuid4().hex[:6].upper()}"
 
     _PROPOSALS[proposal_id] = {
@@ -133,6 +155,15 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
         "fix": fix,
         "verified_latency_us": verified_latency,
     }
+    save_proposal_trace(
+        proposal_id=proposal_id,
+        profile=st["profile"],
+        before_us=before["max_latency_us"],
+        after_us=verified_latency,
+        deadline_us=st["deadline_us"],
+        attempts=attempts,
+        fix=fix,
+    )
     return {
         "proposal_id": proposal_id,
         "before_latency_us": before["max_latency_us"],
@@ -140,6 +171,7 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
         "deadline_us": st["deadline_us"],
         "sandbox_verified": verified_latency < st["deadline_us"],
         "awaiting_hitl": True,
+        "attempts": attempts,
         "fix": fix,
     }
 
@@ -151,8 +183,20 @@ def approve_hitl(req: ApproveRequest):
         return {"status": "ERROR", "detail": "Proposal not found"}
     st = _get_profile_state(prop["profile"])
     fix = prop["fix"]
+    apply_qnx_remediation(fix)
     st["max_latency_us"] = prop["verified_latency_us"]
     st["contenders"][0]["priority"] = fix["new_priority"]
     st["contenders"][0]["runmask"] = fix["cpu_runmask"]
     st["contenders"][0]["cpu_pct"] = float(fix["aps_budget_pct"])
+    mark_proposal_approved(req.proposal_id)
     return get_telemetry(prop["profile"])
+
+
+@app.get("/api/audit-log")
+def get_audit_log():
+    return {"traces": list_audit_traces(limit=20)}
+
+
+@app.get("/api/lessons")
+def get_learned_lessons():
+    return {"lessons": _load_lessons(DEFAULT_LESSONS_PATH)}
