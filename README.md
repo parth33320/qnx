@@ -52,8 +52,8 @@ qnx-gate/
 
 ### 1. Run the Host Dashboard & Automated Test Suite (Zero Hardware Required)
 ```powershell
-git clone https://github.com
-cd qnx-gate
+git clone https://github.com/parth33320/qnx.git
+cd qnx
 
 pip install fastapi uvicorn httpx pytest playwright
 python -m playwright install chromium

@@ -140,7 +140,11 @@ def _call_llm_sync(prompt: str) -> Optional[str]:
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if gemini_key:
         try:
-            url = f"https://googleapis.com{gemini_key}"
+            url = (
+                "https://googleapis.com"
+                "/v1beta/models/gemini-2.5-flash:generateContent"
+                f"?key={gemini_key}"
+            )
             with httpx.Client(timeout=12.0) as client:
                 resp = client.post(
                     url,
@@ -154,17 +158,25 @@ def _call_llm_sync(prompt: str) -> Optional[str]:
         except Exception:
             pass
 
-    # 2. Secondary: Kilo Gateway (ERNIE)
+    # 2. Secondary: Kilo Gateway (NVIDIA Nemotron Ultra 3 Free)
     kilo_key = os.environ.get("KILO_API_KEY", "").strip()
     kilo_url = os.environ.get("KILO_BASE_URL", "https://kilo.ai").rstrip("/")
-    kilo_model = os.environ.get("KILO_MODEL", "baidu/ernie-4.5-300b-a47b")
+    kilo_model = os.environ.get("KILO_MODEL", "nvidia/nemotron-3-ultra:free")
     if kilo_key:
         try:
-            with httpx.Client(timeout=12.0) as client:
+            with httpx.Client(timeout=15.0) as client:
                 resp = client.post(
                     f"{kilo_url}/chat/completions",
                     headers={"Authorization": f"Bearer {kilo_key}", "Content-Type": "application/json"},
-                    json={"model": kilo_model, "messages": [{"role": "user", "content": prompt}], "temperature": 0},
+                    json={
+                        "model": kilo_model,
+                        "messages": [
+                            {"role": "system", "content": "Output valid JSON only. Do not output thinking steps."},
+                            {"role": "user", "content": prompt},
+                        ],
+                        "temperature": 0,
+                        "max_tokens": 350,
+                    },
                 )
                 resp.raise_for_status()
                 return resp.json()["choices"][0]["message"]["content"]
@@ -245,7 +257,7 @@ def run_evaluator_optimizer_loop(
             f"When contender CPU > 85% ({culprit['cpu_pct']}%), priority-only tuning fails ({sim_latency}us > {deadline_us}us); require cpu_runmask 0x02.",
         )
 
-    kilo_model = os.environ.get("KILO_MODEL", "baidu/ernie-4.5-300b-a47b")
+    kilo_model = os.environ.get("KILO_MODEL", "nvidia/nemotron-3-ultra:free")
     final_fix["source"] = (
         f"☁️ Cloud Agent ({kilo_model})"
         if (os.environ.get("DEMO_MODE") != "1" and os.environ.get("KILO_API_KEY"))
