@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>QNX-Gate · Mixed-Criticality Release Gatekeeper</title>
+  <style>
+    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#0d1117; color:#e6edf3; }
+    .wrap { max-width:960px; margin:28px auto; padding:0 20px; }
+    .top { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:16px; }
+    .badge { padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px; }
+    .ok { background:#0d2818; color:#3fb950; border:1px solid #238636; }
+    .bad { background:#2d1115; color:#ff7b72; border:1px solid #da3633; }
+    .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:20px; margin-top:18px; }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    button, select { background:#21262d; color:#e6edf3; border:1px solid #30363d; padding:10px 16px; border-radius:8px; font-weight:600; cursor:pointer; }
+    button.primary { background:#238636; border-color:#2ea043; color:#fff; }
+    button.danger { background:#b62324; border-color:#da3633; color:#fff; }
+    .bar-bg { background:#0d1117; border-radius:8px; height:22px; overflow:hidden; margin-top:8px; border:1px solid #30363d; }
+    .bar-fill { height:100%; transition:width 0.3s; }
+    .hitl { border:2px solid #e3b341; background:#1c1910; }
+    code { color:#79c0ff; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 style="margin:0;font-size:22px;">🛡️ QNX-Gate · Real-Time Safety Gatekeeper</h1>
+      <div style="color:#8b949e;font-size:13px;margin-top:4px;">QNX SDP 8.0 QEMU · Microsecond Kernel Trace & Closed-Loop AI Tuner</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <select id="profile-select" onchange="refresh()">
+        <option value="automotive">🚗 Automotive SDV (16ms)</option>
+        <option value="medical">🏥 ICU Ventilator (5ms)</option>
+        <option value="robotics">🦾 Robot E-Stop (2ms)</option>
+      </select>
+      <span id="gate-badge" class="badge ok">✅ SAFE TO DEPLOY</span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div style="font-size:12px;color:#8b949e;text-transform:uppercase;">Safety-Critical Loop Latency</div>
+      <div style="font-size:28px;font-weight:800;margin-top:6px;" id="lat-val">-- µs</div>
+      <div style="font-size:13px;color:#8b949e;" id="deadline-val">Deadline: -- µs</div>
+      <div class="bar-bg"><div id="lat-bar" class="bar-fill" style="width:15%;background:#3fb950;"></div></div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:12px;color:#8b949e;text-transform:uppercase;">QNX 8.0 Contender Workload</div>
+      <div style="font-size:18px;font-weight:700;margin-top:6px;" id="contender-name">--</div>
+      <div style="font-size:13px;color:#8b949e;margin-top:4px;" id="contender-meta">--</div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button id="btn-inject-chaos" class="danger" onclick="injectChaos()">⚠️ Deploy Buggy OTA Update</button>
+        <button id="btn-blind-random" onclick="runBlindRandom()">🎲 Blind Random Stress Test</button>
+        <button id="btn-ai-optimize" class="primary" onclick="runOptimize()">🤖 AI Tune & Verify</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="hitl-card" class="card hitl" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:#e3b341;">⏸ HUMAN-IN-THE-LOOP APPROVAL REQUIRED</strong>
+      <span id="ai-source" style="font-size:12px;color:#8b949e;"></span>
+    </div>
+    <p id="ai-diag" style="font-size:14px;line-height:1.5;"></p>
+    <div id="ai-diff" style="font-size:13px;margin-bottom:14px;"></div>
+    <button id="hitl-approve-btn" class="primary" onclick="approveFix()">✅ Approve QNX Policy & Unlock Release</button>
+  </div>
+</div>
+
+<script>
+let currentProposalId = null;
+
+async function refresh() {
+  const profile = document.getElementById("profile-select").value;
+  const res = await fetch(`/api/telemetry?profile=${profile}`);
+  const d = await res.json();
+  const badge = document.getElementById("gate-badge");
+  const bar = document.getElementById("lat-bar");
+  document.getElementById("lat-val").textContent = `${d.max_latency_us.toLocaleString()} µs`;
+  document.getElementById("deadline-val").textContent = `Hard Deadline: ${d.deadline_us.toLocaleString()} µs · ${d.recall_risk_usd}`;
+  const pct = Math.min(100, Math.round((d.max_latency_us / d.deadline_us) * 50));
+  bar.style.width = `${pct}%`;
+
+  if (d.violation) {
+    badge.className = "badge bad";
+    badge.textContent = "🚨 OTA BLOCKED · DEADLINE MISSED";
+    bar.style.background = "#da3633";
+  } else {
+    badge.className = "badge ok";
+    badge.textContent = "✅ SAFE TO DEPLOY";
+    bar.style.background = "#3fb950";
+  }
+  const c = d.contenders[0];
+  document.getElementById("contender-name").textContent = `${c.name} (PID ${c.pid})`;
+  document.getElementById("contender-meta").textContent = `CPU: ${c.cpu_pct}% · QNX Priority: ${c.priority} · Runmask: ${c.runmask}`;
+}
+
+async function injectChaos() {
+  const profile = document.getElementById("profile-select").value;
+  document.getElementById("hitl-card").style.display = "none";
+  await fetch("/api/chaos/inject", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({profile, mode: "cpu_starvation"})
+  });
+  await refresh();
+}
+
+async function runBlindRandom() {
+  const profile = document.getElementById("profile-select").value;
+  document.getElementById("hitl-card").style.display = "none";
+  const res = await fetch("/api/chaos/blind-random", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({profile, mode: "blind_random"})
+  });
+  const d = await res.json();
+  await refresh();
+  document.getElementById("contender-name").textContent = `${d.contenders[0].name} (PID ${d.contenders[0].pid}) · ${d.blind_test_id}`;
+}
+
+async function runOptimize() {
+  const profile = document.getElementById("profile-select").value;
+  const res = await fetch("/api/optimize", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({profile, ai_mode: "hybrid"})
+  });
+  const opt = await res.json();
+  currentProposalId = opt.proposal_id;
+  document.getElementById("ai-source").textContent = `${opt.fix.source} · ${opt.fix.inference_ms}ms`;
+  document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
+  document.getElementById("ai-diff").innerHTML =
+    `Sandbox Verified: <code>${opt.before_latency_us} µs → ${opt.after_latency_us} µs</code> | ` +
+    `New Priority: <code>${opt.fix.new_priority}</code> · CPU Runmask: <code>${opt.fix.cpu_runmask}</code> · APS Budget: <code>${opt.fix.aps_budget_pct}%</code>`;
+  document.getElementById("hitl-card").style.display = "block";
+}
+
+async function approveFix() {
+  if (!currentProposalId) return;
+  await fetch("/api/hitl/approve", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({proposal_id: currentProposalId})
+  });
+  document.getElementById("hitl-card").style.display = "none";
+  currentProposalId = null;
+  await refresh();
+}
+
+refresh();
+</script>
+</body>
+</html>

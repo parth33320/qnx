@@ -1,0 +1,79 @@
+modules:
+  webtrigger:
+    - key: qnx-telemetry-webhook
+      function: webhook-handler
+
+  jira:issuePanel:
+    - key: qnx-safety-panel
+      resource: main-ui
+      resolver:
+        function: panel-resolver
+      title: QNX-Gate Real-Time Telemetry & Release Gate
+      icon: https://atlassian.com
+
+  rovo:agent:
+    - key: qnx-safety-triage-agent
+      name: QNX-Gate Safety Engineer
+      description: Diagnoses QNX 8.0 real-time deadline regressions attached to Jira issues and verifies QNX scheduling remediations.
+      prompt: >
+        You are a QNX 8.0 real-time embedded safety engineer. Inspect QNX microkernel latency metrics on Jira issues,
+        explain CPU starvation or priority inversion bottlenecks in plain English, and invoke approveQnxPolicy
+        only after sandbox latency is verified below the hard real-time deadline.
+      conversationStarters:
+        - Analyze the QNX deadline regression on this Jira ticket
+        - Approve the sandbox-verified QNX scheduling fix for this release
+      actions:
+        - approve-qnx-policy
+
+  rovo:action:
+    - key: approve-qnx-policy
+      name: Approve QNX Resource Policy
+      function: approve-policy-fn
+      actionVerb: UPDATE
+      description: Approves a sandbox-verified QNX 8.0 scheduling/runmask policy and unlocks the OTA release gate.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key tracking the QNX safety regression.
+        proposalId:
+          title: QNX Proposal ID
+          type: string
+          required: true
+          description: The verified QNX-Gate proposal ID (e.g., QNX-A1B2C3).
+
+  rovo:mcp:
+    - key: qnx-gate-mcp-server
+      name: QNX-Gate MCP Tools
+      description: Exposes QNX 8.0 safety-gate verification and policy approval tools via Atlassian MCP.
+      actions:
+        - approve-qnx-policy
+
+  function:
+    - key: webhook-handler
+      handler: index.onQnxWebhook
+    - key: panel-resolver
+      handler: index.resolver
+    - key: approve-policy-fn
+      handler: index.approveQnxPolicy
+
+resources:
+  - key: main-ui
+    path: static/panel/build
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - "*.ngrok-free.app"
+        - "*.trycloudflare.com"
+
+app:
+  runtime:
+    name: nodejs20.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000001

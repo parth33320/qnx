@@ -1,0 +1,150 @@
+"""
+qnx_bridge.py - Windows 11 <-> QNX 8.0 QEMU SSH Bridge.
+Deploys compiled QNX binaries, triggers chaos_workload, collects tracelogger + safety_cluster
+microsecond metrics, and applies native QNX core pinning (`on -C`) and priority (`-p`) fixes.
+"""
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+from typing import Any, Dict, Optional, Tuple
+
+
+def _qnx_target_configured() -> bool:
+    return bool(os.environ.get("QNX_HOST", "").strip())
+
+
+def _exec_ssh(remote_cmd: str, timeout: int = 15) -> Tuple[int, str, str]:
+    """Executes a command on QNX 8.0 QEMU using Windows OpenSSH."""
+    host = os.environ.get("QNX_HOST", "127.0.0.1").strip()
+    port = os.environ.get("QNX_PORT", "2222").strip()
+    user = os.environ.get("QNX_USER", "root").strip()
+
+    cmd = [
+        "ssh",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null",
+        "-o", "ConnectTimeout=5",
+        "-p", port,
+        f"{user}@{host}",
+        remote_cmd,
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def deploy_qnx_artifacts(qnx_target_dir: Optional[Path] = None) -> bool:
+    """Copies compiled QNX 8.0 binaries and trace_collector.sh to /tmp on QEMU."""
+    if not _qnx_target_configured():
+        return False
+
+    base = qnx_target_dir or (Path(__file__).resolve().parents[2] / "qnx-target")
+    host = os.environ.get("QNX_HOST", "127.0.0.1").strip()
+    port = os.environ.get("QNX_PORT", "2222").strip()
+    user = os.environ.get("QNX_USER", "root").strip()
+
+    files = [base / "safety_cluster", base / "chaos_workload", base / "trace_collector.sh"]
+    existing = [str(f) for f in files if f.exists()]
+    if not existing:
+        return False
+
+    scp_cmd = [
+        "scp",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null",
+        "-P", port,
+        *existing,
+        f"{user}@{host}:/tmp/",
+    ]
+    subprocess.run(scp_cmd, capture_output=True, text=True, timeout=15)
+    rc, _, _ = _exec_ssh("chmod +x /tmp/safety_cluster /tmp/chaos_workload /tmp/trace_collector.sh")
+    return rc == 0
+
+
+def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -> Dict[str, Any]:
+    """Parses JSON timing metrics and kernel trace event counts from QNX 8.0 stdout."""
+    metrics: Dict[str, Any] = {"pid": 0, "deadline_us": 16000, "max_latency_us": 0, "misses": 0}
+    trace_events = 0
+    contender = {"pid": 0, "name": contender_name, "cpu_pct": 10.0, "priority": 10, "runmask": "0x03"}
+
+    for line in (stdout or "").splitlines():
+        s = line.strip()
+        if s.startswith("{") and s.endswith("}"):
+            try:
+                metrics.update(json.loads(s))
+            except json.JSONDecodeError:
+                pass
+        elif s.startswith("TRACE_EVENTS="):
+            trace_events = int(s.split("=", 1)[1] or 0)
+        elif s.startswith("CONTENDER_PID="):
+            m = re.search(r"CONTENDER_PID=(\d+)\s+CONTENDER_CPU=([\d.]+)\s+CONTENDER_PRIO=(\d+)", s)
+            if m:
+                contender["pid"] = int(m.group(1))
+                contender["cpu_pct"] = float(m.group(2))
+                contender["priority"] = int(m.group(3))
+
+    return {
+        "pid": metrics["pid"],
+        "deadline_us": metrics["deadline_us"],
+        "max_latency_us": metrics["max_latency_us"],
+        "misses": metrics["misses"],
+        "trace_events": trace_events,
+        "contenders": [contender],
+    }
+
+
+def run_qnx_probe(deadline_us: int, contender_name: str) -> Optional[Dict[str, Any]]:
+    """Runs trace_collector.sh on live QNX 8.0 QEMU when QNX_HOST is configured."""
+    if not _qnx_target_configured():
+        return None
+    try:
+        rc, out, _ = _exec_ssh(f"/tmp/trace_collector.sh {int(deadline_us)} 30", timeout=15)
+        if rc != 0:
+            return None
+        return parse_qnx_probe_output(out, contender_name=contender_name)
+    except Exception:
+        return None
+
+
+def start_qnx_chaos(priority: int = 24, seconds: int = 15) -> bool:
+    """Starts chaos_workload pinned to Core 0 (`on -C 0`) on QNX 8.0 QEMU."""
+    if not _qnx_target_configured():
+        return False
+    try:
+        cmd = f"slay -f -Q chaos_workload 2>/dev/null; on -C 0 -p {int(priority)} /tmp/chaos_workload {int(priority)} {int(seconds)} >/dev/null 2>&1 &"
+        rc, _, _ = _exec_ssh(cmd, timeout=10)
+        return rc == 0
+    except Exception:
+        return False
+
+
+def build_qnx_apply_command(
+    target_pid: int,
+    new_priority: int,
+    cpu_runmask: str,
+    contender_bin: str = "/tmp/chaos_workload",
+) -> str:
+    """Builds the native QNX 8.0 command to isolate contender onto Core 1 at safe priority."""
+    core_id = 1 if cpu_runmask.lower() in ("0x02", "0x2") else 0
+    return (
+        f"slay -f -Q {int(target_pid)} 2>/dev/null; "
+        f"slay -f -Q chaos_workload 2>/dev/null; "
+        f"on -C {core_id} -p {int(new_priority)} {contender_bin} {int(new_priority)} 15 >/dev/null 2>&1 &"
+    )
+
+
+def apply_qnx_remediation(fix: Dict[str, Any]) -> bool:
+    """Applies the AI-generated QNX scheduling/runmask policy live on QEMU."""
+    if not _qnx_target_configured():
+        return False
+    try:
+        cmd = build_qnx_apply_command(
+            target_pid=int(fix.get("target_pid", 0)),
+            new_priority=int(fix.get("new_priority", 10)),
+            cpu_runmask=str(fix.get("cpu_runmask", "0x02")),
+        )
+        rc, _, _ = _exec_ssh(cmd, timeout=10)
+        return rc == 0
+    except Exception:
+        return False
