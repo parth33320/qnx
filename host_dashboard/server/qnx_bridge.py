@@ -107,12 +107,16 @@ def run_qnx_probe(deadline_us: int, contender_name: str) -> Optional[Dict[str, A
         return None
 
 
-def start_qnx_chaos(priority: int = 24, seconds: int = 15) -> bool:
+def start_qnx_chaos(priority: int = 24, seconds: int = 15, mode: str = "cpu_burn") -> bool:
     """Starts chaos_workload pinned to Core 0 (`on -C 0`) on QNX 8.0 QEMU."""
     if not _qnx_target_configured():
         return False
     try:
-        cmd = f"slay -f -Q chaos_workload 2>/dev/null; on -C 0 -p {int(priority)} /tmp/chaos_workload {int(priority)} {int(seconds)} >/dev/null 2>&1 &"
+        safe_mode = mode if mode in ("cpu_burn", "mem_stream", "micro_burst") else "cpu_burn"
+        cmd = (
+            f"slay -f -Q chaos_workload 2>/dev/null; "
+            f"on -C 0 -p {int(priority)} /tmp/chaos_workload {int(priority)} {int(seconds)} {safe_mode} >/dev/null 2>&1 &"
+        )
         rc, _, _ = _exec_ssh(cmd, timeout=10)
         return rc == 0
     except Exception:

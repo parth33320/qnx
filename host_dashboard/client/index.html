@@ -33,6 +33,8 @@
         <option value="automotive">🚗 Automotive SDV (16ms)</option>
         <option value="medical">🏥 ICU Ventilator (5ms)</option>
         <option value="robotics">🦾 Robot E-Stop (2ms)</option>
+        <option value="aerospace">✈️ Avionics Flight Bus (4ms)</option>
+        <option value="energy">⚡ Smart Grid Breaker (3ms)</option>
       </select>
       <span id="gate-badge" class="badge ok">✅ SAFE TO DEPLOY</span>
     </div>
@@ -171,7 +173,7 @@ async function runOptimize() {
 
   const traceHtml = (opt.attempts || []).map(a =>
     `<div style="margin:4px 0;padding:6px 8px;border-radius:6px;background:#0d1117;">` +
-    `${a.passed ? "✅" : "❌"} <strong>Attempt ${a.attempt}:</strong> Measured <code>${a.measured_latency_us} µs</code> ` +
+    `${a.passed ? "✅" : "❌"} <strong>Attempt ${a.attempt} [${a.actor}]:</strong> Measured <code>${a.measured_latency_us} µs</code> ` +
     `(Runmask <code>${a.fix.cpu_runmask}</code>, Prio <code>${a.fix.new_priority}</code>) ` +
     `${a.critique ? `<span style="color:#ff7b72;">— ${a.critique}</span>` : `<span style="color:#3fb950;">— Passed Sandbox Gate</span>`}` +
     `</div>`
@@ -181,6 +183,19 @@ async function runOptimize() {
     traceHtml +
     `<div style="margin-top:8px;">Final Verified Policy: <code>${opt.before_latency_us} µs → ${opt.after_latency_us} µs</code> | ` +
     `New Priority: <code>${opt.fix.new_priority}</code> · CPU Runmask: <code>${opt.fix.cpu_runmask}</code> · APS Budget: <code>${opt.fix.aps_budget_pct}%</code></div>`;
+
+  // Handle escalation: show red warning and hide Approve button if not sandbox verified
+  const approveBtn = document.getElementById("hitl-approve-btn");
+  if (opt.escalated || !opt.sandbox_verified) {
+    approveBtn.style.display = "none";
+    document.getElementById("ai-diag").innerHTML += 
+      `<div style="margin-top:12px;padding:10px;background:#2d1115;border:1px solid #da3633;border-radius:8px;color:#ff7b72;">` +
+      `⚠️ <strong>ESCALATED:</strong> ${opt.fix.diagnosis}` +
+      `</div>`;
+  } else {
+    approveBtn.style.display = "inline-block";
+  }
+
   document.getElementById("hitl-card").style.display = "block";
   await refreshObservability();
 }

@@ -11,6 +11,19 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+
+def _load_dotenv() -> None:
+    env_path = Path(__file__).resolve().parents[2] / ".env"
+    if env_path.exists():
+        for line in env_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
+
 from host_dashboard.server.optimizer import (
     PROFILES,
     DEFAULT_LESSONS_PATH,
@@ -103,7 +116,8 @@ def get_telemetry(profile: str = "automotive"):
 @app.post("/api/chaos/inject")
 async def inject_chaos(req: ChaosRequest):
     st = _get_profile_state(req.profile)
-    start_qnx_chaos(priority=24, seconds=20)
+    workload_mode = st.get("workload_mode", "cpu_burn")
+    start_qnx_chaos(priority=24, seconds=20, mode=workload_mode)
     st["max_latency_us"] = int(st["deadline_us"] * 3.1)
     st["contenders"][0]["cpu_pct"] = 95.4
     st["contenders"][0]["priority"] = 24
@@ -117,13 +131,14 @@ async def inject_chaos(req: ChaosRequest):
 async def inject_blind_random_stress(req: ChaosRequest):
     """Generates a randomized, anonymized QNX contention scenario for blind stress testing."""
     st = _get_profile_state(req.profile)
+    workload_mode = st.get("workload_mode", "cpu_burn")
     blind_id = f"BLIND-{random.randint(1000, 9999)}"
     rand_pid = random.randint(300, 950)
     rand_cpu = round(random.uniform(86.0, 99.2), 1)
     rand_prio = random.randint(21, 30)
     multiplier = random.uniform(2.2, 4.8)
 
-    start_qnx_chaos(priority=rand_prio, seconds=20)
+    start_qnx_chaos(priority=rand_prio, seconds=20, mode=workload_mode)
     st["max_latency_us"] = int(st["deadline_us"] * multiplier)
     st["contenders"] = [
         {
@@ -145,16 +160,20 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
     fix = await generate_ai_fix(before, ai_mode=req.ai_mode)
     attempts = fix.pop("attempts", [])
     verified_latency = int(fix.pop("verified_latency_us", int(before["deadline_us"] * 0.14)))
+    sandbox_verified = bool(fix.pop("sandbox_verified", verified_latency < before["deadline_us"]))
+    escalated = bool(fix.pop("escalated", not sandbox_verified))
 
     st = _get_profile_state(req.profile)
     proposal_id = f"QNX-{uuid.uuid4().hex[:6].upper()}"
 
-    _PROPOSALS[proposal_id] = {
-        "proposal_id": proposal_id,
-        "profile": st["profile"],
-        "fix": fix,
-        "verified_latency_us": verified_latency,
-    }
+    if sandbox_verified:
+        _PROPOSALS[proposal_id] = {
+            "proposal_id": proposal_id,
+            "profile": st["profile"],
+            "fix": fix,
+            "verified_latency_us": verified_latency,
+        }
+
     save_proposal_trace(
         proposal_id=proposal_id,
         profile=st["profile"],
@@ -169,8 +188,9 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
         "before_latency_us": before["max_latency_us"],
         "after_latency_us": verified_latency,
         "deadline_us": st["deadline_us"],
-        "sandbox_verified": verified_latency < st["deadline_us"],
-        "awaiting_hitl": True,
+        "sandbox_verified": sandbox_verified,
+        "escalated": escalated,
+        "awaiting_hitl": sandbox_verified,
         "attempts": attempts,
         "fix": fix,
     }

@@ -4,6 +4,26 @@
 [![Platform: QNX SDP 8.0](https://shields.io/badge/Platform-QNX%20SDP%208.0-blue.svg)](https://qnx.com)
 [![Target: QEMU x86_64 / aarch64](https://shields.io/badge/Target-QEMU%20x86_64%20%2F%20aarch64-green.svg)](https://qemu.org)
 
+## ⚡ Judge Quick-Test Guide (30-Second Zero-Hassle Verification)
+
+### For QNX Global Hackathon Judges (Works on Windows, macOS & Linux)
+No hardware or API keys are required to test the full Detect → AI Evaluator-Optimizer → HITL Approval workflow:
+* **Windows (1-Click):** Right-click `start-local.ps1` → **Run with PowerShell** (or run `.\start-local.ps1`).
+* **macOS / Linux (1-Command):** Run `bash start-local.sh`.
+* **What happens automatically:** Installs lightweight Python dependencies, runs the `pytest` verification suite, and opens `http://127.0.0.1:8000`. Click **Deploy Buggy OTA Update** (or **Blind Random Stress Test**) → **AI Tune & Verify** → **Approve QNX Policy & Unlock Release**.
+* *(Optional Live QNX 8.0 QEMU Mode)*: Set `QNX_HOST=127.0.0.1` and `QNX_PORT=2222` to stream real `ClockCycles()` and `tracelogger` measurements from QNX SDP 8.0 QEMU (see [`codelab/TUTORIAL.md`](codelab/TUTORIAL.md)).
+
+### For Codegeist 2026 Judges (Atlassian Forge + Rovo + MCP)
+1. **Install in 2 Clicks:** Open our shared Atlassian Forge Installation Link *(listed on our Codegeist Devpost page)* and install **QNX-Gate** onto your test Jira Cloud site.
+2. **Trigger a Live QNX Regression into Jira:** Send a sample regression payload to your Forge webtrigger URL (or set `JIRA_WEBHOOK_URL` in QNX-Gate and click **Deploy Buggy OTA Update**):
+   ```bash
+   curl -X POST "<YOUR_FORGE_WEBTRIGGER_URL>" -H "Content-Type: application/json" \
+     -d '{"event":"QNX_SAFETY_REGRESSION","profile":"automotive","summary":"[QNX-Gate] Automotive SDV Deadline Missed: 49600us > 16000us","risk":"\$650M Recall Exposure","metrics":{"safety_proc":"safety_cluster","deadline_us":16000,"max_latency_us":49600},"culprit":{"pid":204,"name":"driver_cam_ai","cpu_pct":95.4,"priority":24,"runmask":"0x01"}}'
+   ```
+3. **Verify in Jira & Rovo:** Open the newly created Jira Bug issue, view the **QNX-Gate Real-Time Telemetry** panel, and open **Rovo Chat** → select **QNX-Gate Safety Engineer** → ask *"Analyze the QNX deadline regression on this Jira ticket"* and *"Approve the QNX scheduling fix"*.
+
+---
+
 **QNX-Gate** is an automated pre-deployment safety gatekeeper and closed-loop AI performance optimizer for **QNX SDP 8.0**. It prevents costly over-the-air (OTA) software regressions—such as a new AI driver-monitoring workload starving a safety-critical instrument cluster—by measuring sub-microsecond kernel latency on QNX 8.0, diagnosing contention from native QNX kernel traces, verifying resource-isolation fixes in a QEMU sandbox, and gating production release on **Human-in-the-Loop (HITL)** engineer approval.
 
 > **🎓 Hands-On Developer Codelab:** New to QNX 8.0 real-time profiling? Follow our step-by-step tutorial in [`codelab/TUTORIAL.md`](codelab/TUTORIAL.md) to build and profile your first QNX 8.0 real-time workload on QEMU from scratch.
