@@ -15,21 +15,26 @@ def _qnx_target_configured() -> bool:
     return bool(os.environ.get("QNX_HOST", "").strip())
 
 
+def _ssh_base_args() -> list[str]:
+    args = [
+        "-c", "aes128-ctr",
+        "-m", "hmac-sha2-256",
+        "-o", "StrictHostKeyChecking=no",
+        "-o", "UserKnownHostsFile=/dev/null",
+    ]
+    key_path = Path.home() / ".ssh" / "id_ed25519"
+    if key_path.exists():
+        args.extend(["-i", str(key_path)])
+    return args
+
+
 def _exec_ssh(remote_cmd: str, timeout: int = 15) -> Tuple[int, str, str]:
     """Executes a command on QNX 8.0 QEMU using Windows OpenSSH."""
     host = os.environ.get("QNX_HOST", "127.0.0.1").strip()
     port = os.environ.get("QNX_PORT", "2222").strip()
     user = os.environ.get("QNX_USER", "root").strip()
 
-    cmd = [
-        "ssh",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
-        "-o", "ConnectTimeout=5",
-        "-p", port,
-        f"{user}@{host}",
-        remote_cmd,
-    ]
+    cmd = ["ssh", *_ssh_base_args(), "-o", "ConnectTimeout=5", "-p", port, f"{user}@{host}", remote_cmd]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     return proc.returncode, proc.stdout, proc.stderr
 
@@ -51,8 +56,7 @@ def deploy_qnx_artifacts(qnx_target_dir: Optional[Path] = None) -> bool:
 
     scp_cmd = [
         "scp",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "UserKnownHostsFile=/dev/null",
+        *_ssh_base_args(),
         "-P", port,
         *existing,
         f"{user}@{host}:/tmp/",
