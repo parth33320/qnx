@@ -6,218 +6,92 @@
   <title>QNX-Gate — Deterministic RTOS Release Gate</title>
   <style>
     :root, [data-theme="obsidian"] {
-      --background: oklch(0.14 0.015 245);
-      --foreground: oklch(0.96 0.01 240);
-      --card: oklch(0.19 0.02 245);
-      --primary: oklch(0.78 0.15 205);
-      --primary-foreground: oklch(0.14 0.02 245);
-      --muted-foreground: oklch(0.72 0.02 240);
-      --destructive: oklch(0.62 0.22 25);
-      --success: oklch(0.74 0.17 155);
-      --amber: oklch(0.80 0.16 75);
-      --border: oklch(0.78 0.15 205 / 26%);
-      --paper: oklch(0.97 0.01 235);
-      --paper-ink: oklch(0.17 0.02 245);
-      --scene: radial-gradient(ellipse at 50% 25%, oklch(0.26 0.06 215), oklch(0.09 0.015 245) 75%);
+      --background: oklch(0.14 0.015 245); --foreground: oklch(0.96 0.01 240); --card: oklch(0.19 0.02 245);
+      --primary: oklch(0.78 0.15 205); --primary-foreground: oklch(0.14 0.02 245); --muted-foreground: oklch(0.72 0.02 240);
+      --destructive: oklch(0.62 0.22 25); --success: oklch(0.74 0.17 155); --amber: oklch(0.80 0.16 75);
+      --border: oklch(0.78 0.15 205 / 24%); --paper: oklch(0.97 0.01 235); --paper-ink: oklch(0.17 0.02 245);
+      --scene: radial-gradient(ellipse at 50% 22%, oklch(0.25 0.05 215), oklch(0.09 0.015 245) 76%);
     }
     [data-theme="cobalt"] {
-      --background: oklch(0.13 0.03 260);
-      --card: oklch(0.18 0.04 260);
-      --primary: oklch(0.75 0.16 250);
-      --primary-foreground: oklch(0.98 0 0);
-      --muted-foreground: oklch(0.72 0.03 255);
-      --border: oklch(0.75 0.16 250 / 28%);
-      --paper: oklch(0.96 0.015 250);
-      --paper-ink: oklch(0.16 0.03 260);
-      --scene: radial-gradient(ellipse at 50% 25%, oklch(0.28 0.09 255), oklch(0.08 0.02 260) 75%);
+      --background: oklch(0.13 0.03 260); --card: oklch(0.18 0.04 260); --primary: oklch(0.75 0.16 250);
+      --primary-foreground: oklch(0.98 0 0); --muted-foreground: oklch(0.72 0.03 255); --border: oklch(0.75 0.16 250 / 28%);
+      --paper: oklch(0.96 0.015 250); --paper-ink: oklch(0.16 0.03 260);
+      --scene: radial-gradient(ellipse at 50% 22%, oklch(0.28 0.09 255), oklch(0.08 0.02 260) 76%);
     }
     [data-theme="daylight"] {
-      --background: oklch(0.94 0.01 240);
-      --foreground: oklch(0.18 0.02 245);
-      --card: oklch(0.99 0.005 240);
-      --primary: oklch(0.50 0.17 225);
-      --primary-foreground: oklch(0.99 0 0);
-      --muted-foreground: oklch(0.45 0.02 245);
-      --border: oklch(0.25 0.03 245 / 16%);
-      --paper: oklch(0.99 0.005 240);
-      --paper-ink: oklch(0.18 0.02 245);
-      --scene: radial-gradient(ellipse at 50% 20%, oklch(0.99 0.01 220), oklch(0.89 0.015 240) 80%);
+      --background: oklch(0.95 0.01 240); --foreground: oklch(0.18 0.02 245); --card: oklch(0.99 0.005 240);
+      --primary: oklch(0.50 0.17 225); --primary-foreground: oklch(0.99 0 0); --muted-foreground: oklch(0.45 0.02 245);
+      --border: oklch(0.25 0.03 245 / 16%); --paper: oklch(0.99 0.005 240); --paper-ink: oklch(0.18 0.02 245);
+      --scene: radial-gradient(ellipse at 50% 20%, oklch(0.99 0.01 220), oklch(0.90 0.015 240) 80%);
     }
-
     * { box-sizing: border-box; border-color: var(--border); }
-    body {
-      margin: 0; min-height: 100vh;
-      background: var(--scene); background-color: var(--background); color: var(--foreground);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      display: flex; flex-direction: column; overflow-x: hidden;
-    }
-
+    body { margin: 0; min-height: 100vh; background: var(--scene); background-color: var(--background); color: var(--foreground); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; overflow-x: hidden; }
     .cine-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-    .cine-spot { background: radial-gradient(ellipse 52% 42% at 50% 42%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 72%); }
+    .cine-spot { background: radial-gradient(ellipse 52% 42% at 50% 42%, color-mix(in oklab, var(--primary) 16%, transparent), transparent 72%); }
     .cine-vignette { background: radial-gradient(ellipse 85% 75% at 50% 48%, transparent 52%, color-mix(in oklab, var(--background) 85%, black) 100%); transition: all 0.5s ease; }
     .cine-tension { animation: tension 1.1s ease-in-out infinite; background: radial-gradient(ellipse 70% 60% at 50% 48%, transparent 34%, color-mix(in oklab, var(--destructive) 45%, black) 100%); }
     @keyframes tension { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
-
-    nav {
-      position: relative; z-index: 10;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 16px 28px; max-width: 1120px; width: 100%; margin: 0 auto;
-    }
-    .brand { font-weight: 800; font-size: 19px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    nav { position: relative; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px; max-width: 1120px; width: 100%; margin: 0 auto; }
+    .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 10px; }
     .nav-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    select, .pill-btn {
-      background: color-mix(in oklab, var(--card) 72%, transparent); backdrop-filter: blur(14px);
-      color: var(--foreground); border: 1px solid var(--border); border-radius: 999px;
-      padding: 7px 14px; font-family: inherit; font-size: 12.5px; font-weight: 600; outline: none; cursor: pointer;
-    }
+    select, .pill-btn { background: color-mix(in oklab, var(--card) 75%, transparent); backdrop-filter: blur(14px); color: var(--foreground); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-family: inherit; font-size: 12.5px; font-weight: 600; outline: none; cursor: pointer; }
     .pill-live { color: var(--success); border-color: color-mix(in oklab, var(--success) 45%, transparent); cursor: default; }
-
-    main {
-      position: relative; z-index: 5; flex: 1;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 8px 20px 44px; text-align: center;
-    }
-    .eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.36em; color: var(--muted-foreground); margin: 0 0 6px; }
-    .hero-title {
-      margin: 0; font-size: clamp(2.3rem, 5vw, 3.6rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.04;
-      background: linear-gradient(180deg, var(--foreground), color-mix(in oklab, var(--primary) 70%, var(--foreground)));
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-    }
-    .hero-sub { margin: 8px auto 18px; max-width: 560px; font-size: 14px; color: var(--muted-foreground); }
-
-    .workflow-rail {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-      width: 100%; max-width: 680px; margin: 0 auto 22px;
-    }
-    .step-node {
-      background: color-mix(in oklab, var(--card) 72%, transparent);
-      border: 1px solid var(--border); border-radius: 14px; padding: 9px 10px;
-      font-size: 11.5px; font-weight: 700; color: var(--muted-foreground);
-      display: flex; align-items: center; justify-content: center; gap: 6px;
-      transition: all 0.3s ease;
-    }
-    .step-node.active { border-color: var(--primary); color: var(--foreground); background: color-mix(in oklab, var(--primary) 16%, var(--card)); box-shadow: 0 8px 20px -10px var(--primary); }
+    .with-tip { display: flex; align-items: center; gap: 10px; width: 100%; }
+    .tip { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in oklab, var(--card) 85%, transparent); border: 1px solid var(--border); color: var(--primary); font-size: 11px; font-weight: 800; cursor: help; }
+    .tip::after { content: attr(data-tip); position: absolute; left: 28px; top: 50%; transform: translateY(-50%); width: 285px; padding: 10px 12px; border-radius: 12px; background: #0b1120; color: #f8fafc; border: 1px solid var(--border); font-size: 11.5px; font-weight: 500; line-height: 1.48; white-space: pre-line; box-shadow: 0 14px 32px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.16s ease; z-index: 40; text-align: left; }
+    .tip:hover::after { opacity: 1; }
+    main { position: relative; z-index: 5; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 20px 40px; text-align: center; }
+    .exec-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin: 4px auto 18px; max-width: 710px; }
+    .exec-title { font-size: clamp(1.35rem, 2.6vw, 1.85rem); font-weight: 800; margin: 0; }
+    .risk-badge { background: color-mix(in oklab, var(--amber) 16%, transparent); color: var(--amber); border: 1px solid color-mix(in oklab, var(--amber) 45%, transparent); padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; }
+    .rail-wrap { width: 100%; max-width: 710px; margin: 0 auto 18px; }
+    .workflow-rail { position: relative; flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .workflow-rail::before { content: ""; position: absolute; top: 50%; left: 10%; right: 10%; height: 2px; background: var(--border); transform: translateY(-50%); z-index: 0; }
+    .step-node { position: relative; z-index: 1; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 8px; font-size: 11.5px; font-weight: 700; color: var(--muted-foreground); text-align: center; transition: all 0.25s ease; }
+    .step-node.active { border-color: var(--primary); color: var(--foreground); background: color-mix(in oklab, var(--primary) 16%, var(--card)); }
     .step-node.done { border-color: color-mix(in oklab, var(--success) 55%, transparent); color: var(--success); }
     .step-node.fault { border-color: color-mix(in oklab, var(--destructive) 65%, transparent); color: #ff8a80; background: color-mix(in oklab, var(--destructive) 18%, var(--card)); }
-
-    .stage-wrap { width: 100%; max-width: 680px; perspective: 1600px; }
-    .focal-card {
-      background: color-mix(in oklab, var(--card) 78%, transparent);
-      backdrop-filter: blur(18px);
-      border: 1px solid var(--border);
-      border-radius: 28px;
-      padding: 28px 26px;
-      box-shadow: 0 34px 70px -24px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.08);
-    }
-    .paper-sheet {
-      background: radial-gradient(ellipse at 25% 15%, color-mix(in oklab, var(--paper) 100%, white 20%), transparent 65%), var(--paper);
-      color: var(--paper-ink);
-      border: 2px solid var(--primary);
-      border-radius: 28px;
-      padding: 28px 26px;
-      text-align: left;
-      box-shadow: 0 34px 70px -20px rgba(0,0,0,0.78);
-      animation: pageTurn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-      transform-origin: left center;
-    }
-    @keyframes pageTurn {
-      from { opacity: 0; transform: rotateY(-26deg) skewY(-1.2deg) scale(0.97); }
-      to { opacity: 1; transform: rotateY(0deg) skewY(0deg) scale(1); }
-    }
-
-    .status-pill {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 7px 16px; border-radius: 999px; font-weight: 800; font-size: 12px; letter-spacing: 0.08em;
-    }
+    .stage-wrap { width: 100%; max-width: 710px; perspective: 1600px; }
+    .focal-card { background: color-mix(in oklab, var(--card) 78%, transparent); backdrop-filter: blur(18px); border: 1px solid var(--border); border-radius: 26px; padding: 24px; box-shadow: 0 30px 64px -24px rgba(0,0,0,0.72); }
+    .paper-sheet { background: var(--paper); color: var(--paper-ink); border: 2px solid var(--primary); border-radius: 26px; padding: 26px 24px; text-align: left; box-shadow: 0 30px 64px -20px rgba(0,0,0,0.78); animation: pageTurn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; transform-origin: left center; }
+    @keyframes pageTurn { from { opacity: 0; transform: rotateY(-24deg) scale(0.98); } to { opacity: 1; transform: none; } }
+    .status-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 15px; border-radius: 999px; font-weight: 800; font-size: 12px; letter-spacing: 0.08em; }
     .status-ok { background: color-mix(in oklab, var(--success) 18%, transparent); color: var(--success); border: 1px solid color-mix(in oklab, var(--success) 50%, transparent); }
     .status-blocked { background: color-mix(in oklab, var(--destructive) 22%, transparent); color: #ff8a80; border: 1px solid color-mix(in oklab, var(--destructive) 65%, transparent); animation: pulse-red 1.5s infinite; }
     @keyframes pulse-red { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); } 50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); } }
-
-    .latency-big { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: clamp(2.8rem, 5.5vw, 3.9rem); font-weight: 800; margin: 12px 0 4px; letter-spacing: -0.03em; }
+    .latency-big { font-family: ui-monospace, Consolas, monospace; font-size: clamp(2.6rem, 5vw, 3.6rem); font-weight: 800; margin: 10px 0 2px; }
     .deadline-caption { font-size: 13px; color: var(--muted-foreground); }
-
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
-    .kpi-box { background: rgba(0,0,0,0.20); border: 1px solid var(--border); border-radius: 14px; padding: 10px 8px; font-family: ui-monospace, monospace; font-size: 14px; font-weight: 800; }
-    .kpi-box span { display: block; font-family: system-ui, sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-foreground); margin-bottom: 3px; }
-
-    .twin-box {
-      background: rgba(0,0,0,0.28); border: 1px solid var(--border); border-radius: 16px;
-      padding: 10px 14px; margin-bottom: 14px; text-align: left;
-    }
-    .twin-head { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted-foreground); margin-bottom: 6px; }
-    canvas#twin-canvas { width: 100%; height: 66px; display: block; border-radius: 8px; }
-
-    .proc-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 18px; text-align: left; }
-    .proc-item {
-      display: flex; justify-content: space-between; align-items: center;
-      background: rgba(0,0,0,0.20); border: 1px solid var(--border); border-radius: 10px;
-      padding: 6px 12px; font-family: ui-monospace, monospace; font-size: 11.5px; color: var(--muted-foreground);
-    }
-
-    .cta-stack { display: flex; flex-direction: column; gap: 10px; }
+    .kpi-grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .kpi-box { background: rgba(0,0,0,0.22); border: 1px solid var(--border); border-radius: 12px; padding: 8px; font-family: ui-monospace, monospace; font-size: 14px; font-weight: 800; }
+    .kpi-box span { display: block; font-family: system-ui, sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground); margin-bottom: 2px; }
+    .tm-table-wrap { flex: 1; background: rgba(0,0,0,0.22); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    table.tm-table { width: 100%; border-collapse: collapse; font-family: ui-monospace, monospace; font-size: 12px; text-align: left; }
+    table.tm-table th { font-family: system-ui, sans-serif; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted-foreground); padding: 8px 12px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border); }
+    table.tm-table td { padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--foreground); }
+    .cta-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
     .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    button {
-      cursor: pointer; border: none; border-radius: 15px; padding: 14px 16px;
-      font-family: inherit; font-size: 14px; font-weight: 800; transition: transform 0.15s ease, filter 0.2s ease;
-    }
+    button { cursor: pointer; border: none; border-radius: 14px; padding: 13px 16px; font-family: inherit; font-size: 14px; font-weight: 800; transition: transform 0.15s ease, filter 0.2s ease; }
     button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .btn-shine {
-      position: relative; overflow: hidden;
-      background: var(--primary); color: var(--primary-foreground);
-      box-shadow: 0 12px 30px -12px var(--primary);
-    }
-    .btn-shine::after {
-      content: ""; position: absolute; inset: 0;
-      background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.4) 50%, transparent 65%);
-      transform: translateX(-120%); animation: shine 4.5s ease-in-out infinite;
-    }
-    @keyframes shine { 0%, 65% { transform: translateX(-120%); } 88%, 100% { transform: translateX(120%); } }
+    .btn-shine { position: relative; overflow: hidden; background: var(--primary); color: var(--primary-foreground); box-shadow: 0 12px 30px -12px var(--primary); }
     .btn-danger { background: color-mix(in oklab, var(--destructive) 88%, black); color: #fff; }
-    .btn-ghost { background: transparent; color: var(--primary); border: 1px solid var(--border); }
-
     .spec-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
     .spec-chip { background: rgba(15,23,42,0.05); border: 1px solid rgba(15,23,42,0.12); border-radius: 12px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 13px; font-weight: 800; }
-    .spec-chip span { display: block; font-family: system-ui, sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.6; margin-bottom: 2px; }
+    .spec-chip span { display: block; font-family: system-ui, sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; opacity: 0.6; margin-bottom: 2px; }
     .attempt-line { font-family: ui-monospace, monospace; font-size: 12px; padding: 7px 11px; border-radius: 10px; background: rgba(15,23,42,0.05); margin-top: 6px; }
-
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); z-index: 40; display: none; }
-    .drawer {
-      position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 92vw);
-      background: var(--card); border-left: 1px solid var(--border);
-      padding: 26px 22px; z-index: 50; overflow-y: auto;
-      transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
+    .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 92vw); background: var(--card); border-left: 1px solid var(--border); padding: 26px 22px; z-index: 50; overflow-y: auto; transform: translateX(100%); transition: transform 0.35s ease; }
     .drawer.open { transform: translateX(0); }
-    .drawer h3 { margin: 0 0 6px; font-size: 20px; }
     .drawer-sec { margin-top: 22px; }
     .drawer-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted-foreground); margin-bottom: 8px; }
     ul.obs-list { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--muted-foreground); line-height: 1.6; }
-      .tip {
-      position: relative; display: inline-flex; align-items: center; justify-content: center;
-      width: 15px; height: 15px; border-radius: 50%; margin-left: 5px;
-      background: rgba(148, 163, 184, 0.22); color: var(--foreground);
-      font-family: system-ui, sans-serif; font-size: 10px; font-weight: 800; cursor: help;
-      vertical-align: middle;
-    }
-    .tip::after {
-      content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%;
-      transform: translateX(-50%); width: 230px; padding: 9px 11px; border-radius: 10px;
-      background: #0f172a; color: #f8fafc; border: 1px solid var(--border);
-      font-size: 11.5px; font-weight: 500; line-height: 1.4; text-transform: none; letter-spacing: 0;
-      box-shadow: 0 12px 28px rgba(0,0,0,0.65); opacity: 0; pointer-events: none;
-      transition: opacity 0.18s ease; z-index: 30; text-align: left;
-    }
-    .tip:hover::after { opacity: 1; }
   </style>
 </head>
 <body>
   <div class="cine-layer cine-spot"></div>
   <div id="vignette" class="cine-layer cine-vignette"></div>
-
   <nav>
-    <div class="brand">🛡️ QNX-Gate <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 Live</span></div>
+    <div class="brand">🛡️ QNX-Gate <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 QEMU Live</span></div>
     <div class="nav-pills">
       <select id="profile-select" onchange="onProfileChange()">
         <option value="automotive">Automotive SDV (16,000 µs)</option>
@@ -232,54 +106,80 @@
         <option value="cobalt">Cobalt</option>
         <option value="daylight">Daylight</option>
       </select>
-      <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 Audit & Memory</button>
+      <div style="display:inline-flex;align-items:center;gap:6px;">
+        <span class="tip" data-tip="Audit & Memory:&#10;•<body>
+  <div class="cine-layer cine-spot"></div>
+  <div id="vignette" class="cine-layer cine-vignette"></div>
+  <nav>
+    <div class="brand">🛡️ QNX-Gate <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 QEMU Live</span></div>
+    <div class="nav-pills">
+      <select id="profile-select" onchange="onProfileChange()">
+        <option value="automotive">Automotive SDV (16,000 µs)</option>
+        <option value="medical">ICU Ventilator (5,000 µs)</option>
+        <option value="robotics">Robot E-Stop (2,000 µs)</option>
+        <option value="aerospace">Avionics Flight Bus (4,000 µs)</option>
+        <option value="energy">Smart Grid Breaker (3,000 µs)</option>
+        <option value="blind">🎲 Blind Stress Test (Randomized)</option>
+      </select>
+      <select id="theme-select" onchange="setTheme(this.value)">
+        <option value="obsidian">Obsidian</option>
+        <option value="cobalt">Cobalt</option>
+        <option value="daylight">Daylight</option>
+      </select>
+      <div style="display:inline-flex;align-items:center;gap:6px;">
+        <span class="tip" data-tip="Audit & Memory:&#10;• Skill Memory: Rules learned from past sandbox failures.&#10;• SQLite Audit Trail: Log of every latency fix and human approval.">?</span>
+        <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 Audit & Memory</button>
+      </div>
     </div>
   </nav>
-
   <main>
-    <p class="eyebrow">QNX 8.0 Microkernel × Gemini 2.5 Flash × Rovo</p>
-    <h1 class="hero-title">QNX-Gate</h1>
-    <p class="hero-sub" id="risk-sub">Deterministic pre-deployment safety gatekeeper · $650M Recall Exposure</p>
-
-    <div class="workflow-rail" id="workflow-rail">
-      <div id="step-1" class="step-node active">1. Baseline Probe <span class="tip" data-tip="Measures live QNX 8.0 response time in microseconds before any software update is released.">?</span></div>
-      <div id="step-2" class="step-node">2. Fault & Jira Alert <span class="tip" data-tip="Blocks release if background apps delay safety tasks past the deadline and opens a Jira bug.">?</span></div>
-      <div id="step-3" class="step-node">3. AI Sandbox Verify <span class="tip" data-tip="Gemini 2.5 Flash proposes a safe QNX core-isolation fix and tests it in a sandbox first.">?</span></div>
-      <div id="step-4" class="step-node">4. HITL Unlock <span class="tip" data-tip="Requires a human engineer to review and approve the verified fix before unlocking release.">?</span></div>
+    <div class="exec-banner">
+      <h1 class="exec-title" id="exec-industry">Automotive SDV Cockpit & ADAS</h1>
+      <span class="risk-badge" id="risk-sub">$650M Recall Exposure</span>
     </div>
-
+    <div class="rail-wrap">
+      <div class="with-tip">
+        <span class="tip" data-tip="4-Step Safety Gate Workflow:&#10;1. Baseline Probe: Measures normal QNX 8.0 response time.&#10;2. Fault & Jira Alert: Blocks release on deadline miss and opens a Jira bug.&#10;3. AI Sandbox Verify: Gemini 2.5 Flash tests a core-isolation fix in sandbox.&#10;4. HITL Unlock: Human engineer approves the fix to unlock release.">?</span>
+        <div class="workflow-rail" id="workflow-rail">
+          <div id="step-1" class="step-node active">1. Baseline Probe</div>
+          <div id="step-2" class="step-node">2. Fault & Jira Alert</div>
+          <div id="step-3" class="step-node">3. AI Sandbox Verify</div>
+          <div id="step-4" class="step-node">4. HITL Unlock</div>
+        </div>
+      </div>
+    </div>
     <div class="stage-wrap">
       <section id="gate-card" class="focal-card">
         <div id="gate-badge" class="status-pill status-ok">✓ SAFE TO DEPLOY</div>
         <div id="lat-val" class="latency-big">-- µs</div>
         <div id="deadline-val" class="deadline-caption">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
-
-        <div class="kpi-grid">
-          <div class="kpi-box"><span>Deadline Misses <span class="tip" data-tip="How many times the safety loop finished late. Must be 0 to pass safety certification.">?</span></span><div id="kpi-misses">0</div></div>
-          <div class="kpi-box"><span>Cycle Jitter <span class="tip" data-tip="How much the loop start time wobbles between cycles. Lower jitter means steady timing.">?</span></span><div id="kpi-jitter">-- µs</div></div>
-          <div class="kpi-box"><span>APS Headroom <span class="tip" data-tip="Guaranteed CPU reserve left for critical safety tasks under heavy system load.">?</span></span><div id="kpi-aps">82%</div></div>
-          <div class="kpi-box"><span>Prio Inversions <span class="tip" data-tip="Count of times a lower-priority app blocked a high-priority safety task from running.">?</span></span><div id="kpi-inv">0</div></div>
-        </div>
-
-        <div class="twin-box">
-          <div class="twin-head">
-            <span id="twin-title">ADAS Collision Warning Loop (60 Hz)</span>
-            <span id="twin-fps" style="color:var(--success);">DETERMINISTIC LOCK</span>
+        <div class="with-tip" style="margin: 16px 0 14px;">
+          <span class="tip" data-tip="How These 5 Metrics Connect:&#10;• Main Latency (µs): Delay before safety loop runs; must stay under deadline.&#10;• APS Headroom: Guaranteed CPU reserve left for safety tasks.&#10;• Prio Inversions: Times a lower-priority app blocked a safety task.&#10;• Cycle Jitter: Timing wobble between cycles from CPU contention.&#10;• Deadline Misses: Late safety cycles (must be 0 to certify).">?</span>
+          <div class="kpi-grid">
+            <div class="kpi-box"><span>Deadline Misses</span><div id="kpi-misses">0</div></div>
+            <div class="kpi-box"><span>Cycle Jitter</span><div id="kpi-jitter">-- µs</div></div>
+            <div class="kpi-box"><span>APS Headroom</span><div id="kpi-aps">82%</div></div>
+            <div class="kpi-box"><span>Prio Inversions</span><div id="kpi-inv">0</div></div>
           </div>
-          <canvas id="twin-canvas" width="600" height="66"></canvas>
         </div>
-
-        <div id="proc-list" class="proc-list"></div>
-
+        <div class="with-tip">
+          <span class="tip" data-tip="Active QNX Processes (pidin):&#10;• Process: Background app competing with the safety loop.&#10;• PID: Exact QNX Process ID handle used to isolate that app.&#10;• CPU: Share of processor time used.&#10;• Prio: QNX scheduling priority (higher preempts lower).&#10;• Mask: CPU core bitmask (0x01 = Core 0, 0x02 = Core 1).">?</span>
+          <div class="tm-table-wrap">
+            <table class="tm-table">
+              <thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Prio</th><th>Mask</th></tr></thead>
+              <tbody id="proc-list"></tbody>
+            </table>
+          </div>
+        </div>
         <div class="cta-stack">
-          <div id="step1-actions">
-            <button id="btn-inject-chaos" class="btn-danger" style="width:100%;" onclick="injectChaos()">⚡ Deploy Buggy OTA <span class="tip" data-tip="Simulates a known buggy update on Core 0 and automatically creates a Jira ticket for Rovo triage.">?</span></button>
-            <button id="btn-blind-random" class="btn-danger" style="width:100%;display:none;" onclick="runBlindRandom()">🎲 Run Blind Stress Test <span class="tip" data-tip="Spawns 2-4 randomized, unnamed apps to prove the AI solves unseen bottlenecks without hardcoding.">?</span></button>
+          <div id="step1-actions" class="with-tip">
+            <span class="tip" data-tip="Test Triggers:&#10;• Deploy Buggy OTA: Simulates a bad update saturating Core 0 and opens a Jira bug.&#10;• Blind Stress Test (in top menu): Spawns 2-4 random unnamed apps to prove AI generalizes.">?</span>
+            <button id="btn-inject-chaos" class="btn-danger" style="flex:1;" onclick="injectChaos()">⚡ Deploy Buggy OTA</button>
+            <button id="btn-blind-random" class="btn-danger" style="flex:1;display:none;" onclick="runBlindRandom()">🎲 Run Blind Stress Test</button>
           </div>
-          <button id="btn-ai-optimize" class="btn-shine" style="display:none;" onclick="runOptimize()">✨ AI Tune & Verify</button>
+          <button id="btn-ai-optimize" class="btn-shine" style="display:none;width:100%;" onclick="runOptimize()">✨ AI Tune & Verify</button>
         </div>
       </section>
-
       <section id="hitl-card" class="paper-sheet" style="display: none;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
           <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.16em;opacity:0.65;">⏸ Human-in-the-Loop Gate</span>
@@ -296,175 +196,72 @@
       </section>
     </div>
   </main>
-
   <div id="drawer-bg" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="obs-drawer" class="drawer">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h3>Observability & Memory</h3>
-      <button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button>
-    </div>
-    <div class="drawer-sec">
-      <div class="drawer-label">🧠 Continual Learning Rules (Skill Memory)</div>
-      <ul id="learned-rules-list" class="obs-list">
-        <li>No failure rules recorded yet. Run AI Tune & Verify to generate rules.</li>
-      </ul>
-    </div>
-    <div class="drawer-sec">
-      <div class="drawer-label">📋 Persistent Audit Trail (SQLite)</div>
-      <ul id="audit-trace-list" class="obs-list">
-        <li>No proposals audited yet.</li>
-      </ul>
-    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;"><h3>Observability & Memory</h3><button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button></div>
+    <div class="drawer-sec"><div class="drawer-label">🧠 Continual Learning Rules (Skill Memory)</div><ul id="learned-rules-list" class="obs-list"><li>No failure rules recorded yet. Run AI Tune & Verify to generate rules.</li></ul></div>
+    <div class="drawer-sec"><div class="drawer-label">📋 Persistent Audit Trail (SQLite)</div><ul id="audit-trace-list" class="obs-list"><li>No proposals audited yet.</li></ul></div>
   </aside>
-
   <script>
     let currentProposalId = null;
-    let isBlocked = false;
-    let currentProfile = "automotive";
-    let phase = 0;
-
+    function setWorkflowStep(n, f = false) { for (let i = 1; i <= 4; i++) { const e = document.getElementById(`step-${i}`); e.className = "step-node"; if (i < n) e.classList.add("done"); else if (i === n) e.classList.add(f ? "fault" : "active"); } }
+    function setTheme(t) { document.documentElement.setAttribute("data-theme", t); localStorage.setItem("qnx-console-theme", t); }
+    const saved = localStorage.getItem("qnx-console-theme"); if (saved) { setTheme(saved); document.getElementById("theme-select").value = saved; }
+    function toggleDrawer(o) { document.getElementById("drawer-bg").style.display = o ? "block" : "none"; document.getElementById("obs-drawer").classList.toggle("open", o); }
+    function flipBack() { document.getElementById("hitl-card").style.display = "none"; document.getElementById("gate-card").style.display = "block"; }
     async function refreshObservability() {
-      const [lRes, aRes] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
-      const lData = await lRes.json();
-      const aData = await aRes.json();
-      const rulesEl = document.getElementById("learned-rules-list");
-      if (lData.lessons && lData.lessons.length > 0) {
-        rulesEl.innerHTML = lData.lessons.map(rule => `<li>${rule}</li>`).join("");
-      }
-      const auditEl = document.getElementById("audit-trace-list");
-      if (aData.traces && aData.traces.length > 0) {
-        auditEl.innerHTML = aData.traces.slice(0, 8).map(t =>
-          `<li><code>${t.proposal_id}</code> (${t.profile}): ${t.before_us}µs → ${t.after_us}µs · ` +
-          `${t.approved ? "<strong style='color:var(--success);'>APPROVED</strong>" : "<span style='color:var(--amber);'>PENDING</span>"}</li>`
-        ).join("");
-      }
+      const [lR, aR] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
+      const lD = await lR.json(), aD = await aR.json();
+      if (lD.lessons?.length) document.getElementById("learned-rules-list").innerHTML = lD.lessons.map(r => `<li>${r}</li>`).join("");
+      if (aD.traces?.length) document.getElementById("audit-trace-list").innerHTML = aD.traces.slice(0, 8).map(t => `<li><code>${t.proposal_id}</code> (${t.profile}): ${t.before_us}µs → ${t.after_us}µs · ${t.approved ? "<strong style='color:var(--success);'>APPROVED</strong>" : "<span style='color:var(--amber);'>PENDING</span>"}</li>`).join("");
     }
-
     function renderReport(data) {
-      isBlocked = Boolean(data.violation || data.status === "BLOCKED");
-      currentProfile = data.profile || "automotive";
+      const b = Boolean(data.violation || data.status === "BLOCKED");
       const badge = document.getElementById("gate-badge");
-      const vig = document.getElementById("vignette");
-      badge.className = "status-pill " + (isBlocked ? "status-blocked" : "status-ok");
-      badge.textContent = isBlocked ? "⛔ OTA BLOCKED — DEADLINE BREACH" : "✓ SAFE TO DEPLOY";
-      vig.className = "cine-layer cine-vignette" + (isBlocked ? " cine-tension" : "");
-
+      badge.className = "status-pill " + (b ? "status-blocked" : "status-ok");
+      badge.textContent = b ? "⛔ OTA BLOCKED — DEADLINE BREACH" : "✓ SAFE TO DEPLOY";
+      document.getElementById("vignette").className = "cine-layer cine-vignette" + (b ? " cine-tension" : "");
       document.getElementById("qnx-badge").textContent = data.qnx_live ? "● QNX 8.0 QEMU Live" : "● QNX 8.0 Twin";
       document.getElementById("lat-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
       document.getElementById("deadline-val").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})`;
-      document.getElementById("risk-sub").textContent = `${data.label || "Safety-Critical RTOS"} · ${data.recall_risk_usd || ""}`; document.getElementById("step1-actions").style.display = isBlocked ? "none" : "grid"; document.getElementById("btn-ai-optimize").style.display = isBlocked ? "block" : "none";
-
-      document.getElementById("kpi-misses").textContent = data.misses ?? (isBlocked ? 14 : 0);
+      document.getElementById("exec-industry").textContent = data.label || "Safety-Critical RTOS";
+      document.getElementById("risk-sub").textContent = data.recall_risk_usd || "";
+      document.getElementById("kpi-misses").textContent = data.misses ?? (b ? 14 : 0);
       document.getElementById("kpi-jitter").textContent = `${Number(data.jitter_us ?? Math.round(data.max_latency_us * 0.2)).toLocaleString()} µs`;
-      document.getElementById("kpi-aps").textContent = `${data.aps_headroom_pct ?? (isBlocked ? 18 : 82)}%`;
-      document.getElementById("kpi-inv").textContent = data.inversion_events ?? (isBlocked ? 2 : 0);
-
-      const listEl = document.getElementById("proc-list");
-      listEl.innerHTML = (data.contenders || []).map(c => `
-        <div class="proc-item">
-          <span><strong>${c.name}</strong> (PID ${c.pid})</span>
-          <span>CPU ${c.cpu_pct}% · Prio ${c.priority} · ${c.runmask}</span>
-        </div>
-      `).join("");
+      document.getElementById("kpi-aps").textContent = `${data.aps_headroom_pct ?? (b ? 18 : 82)}%`;
+      document.getElementById("kpi-inv").textContent = data.inversion_events ?? (b ? 2 : 0);
+      const isBlind = document.getElementById("profile-select").value === "blind";
+      document.getElementById("step1-actions").style.display = b ? "none" : "flex";
+      document.getElementById("btn-inject-chaos").style.display = (!b && !isBlind) ? "block" : "none";
+      document.getElementById("btn-blind-random").style.display = (!b && isBlind) ? "block" : "none";
+      document.getElementById("btn-ai-optimize").style.display = b ? "block" : "none";
+      document.getElementById("proc-list").innerHTML = (data.contenders || []).map(c => `<tr class="proc-item"><td><strong>${c.name}</strong></td><td>${c.pid}</td><td>${c.cpu_pct}%</td><td>${c.priority}</td><td>${c.runmask}</td></tr>`).join("");
     }
-
-    function activeApiProfile() {
-      const val = document.getElementById("profile-select").value;
-      return val === "blind" ? "automotive" : val;
-    }
-
-    function onProfileChange() {
-      flipBack();
-      refresh();
-    }
-
-    async function refresh() {
-      const profile = activeApiProfile();
-      const res = await fetch(`/api/telemetry?profile=${encodeURIComponent(profile)}`);
-      const d = await res.json();
-      renderReport(d);
-      setWorkflowStep(d.violation ? 2 : 1, Boolean(d.violation));
-      await refreshObservability();
-    }
-
-    async function injectChaos() {
-      const profile = activeApiProfile();
-      flipBack();
-      const res = await fetch("/api/chaos/inject", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile, mode: "cpu_starvation" })
-      });
-      renderReport(await res.json());
-      setWorkflowStep(2, true);
-      await refreshObservability();
-    }
-
-    async function runBlindRandom() {
-      const profile = activeApiProfile();
-      flipBack();
-      const res = await fetch("/api/chaos/blind-random", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile, mode: "blind_random" })
-      });
-      const d = await res.json();
-      renderReport(d);
-      setWorkflowStep(2, true);
-      await refreshObservability();
-    }
-
+    function activeApiProfile() { const v = document.getElementById("profile-select").value; return v === "blind" ? "automotive" : v; }
+    function onProfileChange() { flipBack(); refresh(); }
+    async function refresh() { const r = await fetch(`/api/telemetry?profile=${encodeURIComponent(activeApiProfile())}`); const d = await r.json(); renderReport(d); setWorkflowStep(d.violation ? 2 : 1, Boolean(d.violation)); await refreshObservability(); }
+    async function injectChaos() { flipBack(); const r = await fetch("/api/chaos/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "cpu_starvation" }) }); renderReport(await r.json()); setWorkflowStep(2, true); await refreshObservability(); }
+    async function runBlindRandom() { flipBack(); const r = await fetch("/api/chaos/blind-random", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "blind_random" }) }); renderReport(await r.json()); setWorkflowStep(2, true); await refreshObservability(); }
     async function runOptimize() {
-      const btn = document.getElementById("btn-ai-optimize");
-      btn.disabled = true; btn.textContent = "⏳ Gemini 2.5 Flash Reasoning…";
-      setWorkflowStep(3, false);
+      const btn = document.getElementById("btn-ai-optimize"); btn.disabled = true; btn.textContent = "⏳ Gemini 2.5 Flash Reasoning…"; setWorkflowStep(3, false);
       try {
-        const profile = activeApiProfile();
-        const res = await fetch("/api/optimize", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ profile, ai_mode: "hybrid" })
-        });
-        const opt = await res.json();
-        currentProposalId = opt.proposal_id;
-        const polCount = (opt.fix.policies || [opt.fix]).length;
+        const r = await fetch("/api/optimize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), ai_mode: "hybrid" }) });
+        const opt = await r.json(); currentProposalId = opt.proposal_id;
         document.getElementById("ai-source").textContent = `${opt.fix.source} · ${opt.fix.inference_ms}ms`;
         document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
-        document.getElementById("spec-grid").innerHTML = `
-          <div class="spec-chip"><span>Isolated</span>${polCount} PID(s)</div>
-          <div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}</div>
-          <div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div>
-          <div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>
-        `;
-        document.getElementById("ai-diff").innerHTML = (opt.attempts || []).map(a => `
-          <div class="attempt-line">${a.passed ? "✅" : "⚠️"} Attempt ${a.attempt} [${a.actor}]: ${a.measured_latency_us} µs (${a.fix.cpu_runmask}, Prio ${a.fix.new_priority})</div>
-        `).join("");
+        document.getElementById("spec-grid").innerHTML = `<div class="spec-chip"><span>Isolated</span>${(opt.fix.policies || [opt.fix]).length} PID(s)</div><div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}</div><div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div><div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>`;
+        document.getElementById("ai-diff").innerHTML = (opt.attempts || []).map(a => `<div class="attempt-line">${a.passed ? "✅" : "⚠️"} Attempt ${a.attempt} [${a.actor}]: ${a.measured_latency_us} µs (${a.fix.cpu_runmask}, Prio ${a.fix.new_priority})</div>`).join("");
         document.getElementById("hitl-approve-btn").style.display = (opt.escalated || !opt.sandbox_verified) ? "none" : "block";
-
-        document.getElementById("gate-card").style.display = "none";
-        document.getElementById("hitl-card").style.display = "block";
-        setWorkflowStep(4, false);
-        await refreshObservability();
-      } finally {
-        btn.disabled = false; btn.textContent = "✨ AI Tune & Verify";
-      }
+        document.getElementById("gate-card").style.display = "none"; document.getElementById("hitl-card").style.display = "block"; setWorkflowStep(4, false); await refreshObservability();
+      } finally { btn.disabled = false; btn.textContent = "✨ AI Tune & Verify"; }
     }
-
     async function approveFix() {
       if (!currentProposalId) return;
-      const res = await fetch("/api/hitl/approve", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ proposal_id: currentProposalId })
-      });
-      flipBack();
-      currentProposalId = null;
-      renderReport(await res.json());
-      setWorkflowStep(4, false);
-      document.getElementById("step-4").className = "step-node done";
-      await refreshObservability();
+      const r = await fetch("/api/hitl/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposal_id: currentProposalId }) });
+      flipBack(); currentProposalId = null; renderReport(await r.json()); setWorkflowStep(4, false); document.getElementById("step-4").className = "step-node done"; await refreshObservability();
     }
-
     refresh();
   </script>
 </body>
 </html>
-
-
 
