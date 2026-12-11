@@ -1,16 +1,26 @@
-﻿# start-local.ps1 - Zero-config 1-click launcher for Windows judges
+﻿# start-local.ps1 - One-command launcher (auto-detects live QNX 8.0 QEMU on port 2222)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 $env:PYTHONPATH = "."
-if (-not $env:DEMO_MODE) { $env:DEMO_MODE = "1" }
+$qnxUp = Get-NetTCPConnection -LocalPort 2222 -State Listen -ErrorAction SilentlyContinue
+if ($qnxUp) {
+    $env:DEMO_MODE = "0"
+    $env:QNX_HOST = "127.0.0.1"
+    $env:QNX_PORT = "2222"
+    $env:QNX_USER = "root"
+    Write-Host "=== Live QNX 8.0 QEMU detected on port 2222 ===" -ForegroundColor Green
+} else {
+    $env:DEMO_MODE = "1"
+    Write-Host "=== Running in Zero-Hardware Deterministic Twin mode ===" -ForegroundColor Yellow
+}
 
-Write-Host "=== 1/3 Installing lightweight dependencies ===" -ForegroundColor Cyan
-pip install -q fastapi uvicorn httpx pytest
+Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
+    Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue
+}
 
-Write-Host "=== 2/3 Running QNX-Gate Automated Verification Suite ===" -ForegroundColor Cyan
-pytest -v -k "not browser"
+python -c "import fastapi, uvicorn, httpx, pytest" 2>$null
+if ($LASTEXITCODE -ne 0) { pip install -q -r requirements.txt }
 
-Write-Host "=== 3/3 Opening QNX-Gate Dashboard at http://127.0.0.1:8000 ===" -ForegroundColor Green
 Start-Process "http://127.0.0.1:8000"
 python -m uvicorn host_dashboard.server.app:app --host 127.0.0.1 --port 8000
