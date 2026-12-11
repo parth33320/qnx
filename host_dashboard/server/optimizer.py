@@ -1,8 +1,8 @@
-"""
+﻿"""
 optimizer.py - Honest, Guardrailed QNX 8.0 Evaluator-Optimizer & Continual Learning Engine.
-- Live AI (Gemini 2.5 Flash / Kilo) drives Attempts 1 & 2 freely using SKILL.md + lessons_learned.json.
+- Live AI (Gemini 2.5 Flash / Kilo Nemotron Ultra 3) drives Attempts 1 & 2 using SKILL.md + lessons_learned.json.
 - Attempt 3 uses the deterministic QNX playbook ONLY if live AI failed twice (labeled transparently).
-- If sandbox latency still fails after 3 attempts, escalates honestly (`sandbox_verified: False`) rather than faking a pass.
+- If sandbox latency still fails after 3 attempts, escalates honestly (`sandbox_verified: False`).
 """
 import json
 import os
@@ -22,48 +22,50 @@ PROFILES: Dict[str, Dict[str, Any]] = {
         "safety_proc": "safety_cluster",
         "contender_proc": "driver_cam_ai",
         "deadline_us": 16000,
-        "recall_risk_usd": "$650M Recall Exposure",
         "workload_mode": "cpu_burn",
+        "recall_risk_usd": "$650M Recall Exposure",
     },
     "medical": {
         "label": "ICU Ventilator Control Loop",
         "safety_proc": "vent_pressure_ctl",
         "contender_proc": "ehr_telemetry_sync",
         "deadline_us": 5000,
-        "recall_risk_usd": "$180M FDA Hold Risk",
         "workload_mode": "mem_stream",
+        "recall_risk_usd": "$180M FDA Hold Risk",
     },
     "robotics": {
         "label": "Factory Robot Collision Stop",
         "safety_proc": "joint_estop_guard",
         "contender_proc": "vision_defect_net",
         "deadline_us": 2000,
-        "recall_risk_usd": "$1.3M/hr Downtime Risk",
         "workload_mode": "micro_burst",
+        "recall_risk_usd": "$1.3M/hr Downtime Risk",
     },
     "aerospace": {
         "label": "Avionics Flight Control Bus",
         "safety_proc": "fly_by_wire_loop",
         "contender_proc": "cabin_satcom_sync",
         "deadline_us": 4000,
-        "recall_risk_usd": "FAA Airworthiness Hold",
         "workload_mode": "micro_burst",
+        "recall_risk_usd": "FAA Airworthiness Hold",
     },
     "energy": {
         "label": "Smart Grid Substation Breaker",
         "safety_proc": "grid_fault_trip",
         "contender_proc": "scada_analytics_ml",
         "deadline_us": 3000,
-        "recall_risk_usd": "$4.5M/hr Blackout Exposure",
         "workload_mode": "micro_burst",
+        "recall_risk_usd": "$4.5M/hr Blackout Exposure",
     },
 }
+
 
 def load_qnx_skill_playbook(skill_path: Optional[Path] = None) -> str:
     path = skill_path or DEFAULT_SKILL_PATH
     if path.exists():
         return path.read_text(encoding="utf-8")
     return "name: qnx-realtime-tuner\nCore Isolation\nPriority Clamping"
+
 
 def _load_lessons(lessons_path: Path) -> List[str]:
     if lessons_path.exists():
@@ -75,12 +77,14 @@ def _load_lessons(lessons_path: Path) -> List[str]:
             pass
     return []
 
+
 def _record_lesson(lessons_path: Path, lesson: str) -> None:
     lessons = _load_lessons(lessons_path)
     if lesson not in lessons:
         lessons.append(lesson)
         lessons_path.parent.mkdir(parents=True, exist_ok=True)
         lessons_path.write_text(json.dumps(lessons[-20:], indent=2), encoding="utf-8")
+
 
 def analyze_telemetry(
     profile: str,
@@ -101,6 +105,7 @@ def analyze_telemetry(
         "culprit": culprit,
         "contenders": contenders,
     }
+
 
 def parse_and_validate_fix(
     raw_text: str,
@@ -138,29 +143,22 @@ def parse_and_validate_fix(
         "diagnosis": diagnosis,
     }
 
+
 def _evaluate_candidate_on_sandbox(deadline_us: int, culprit: Dict[str, Any], fix: Dict[str, Any]) -> int:
-    """Evaluates proposed QNX policy against contention physics (or impossible overload edge cases)."""
     cpu_load = float(culprit.get("cpu_pct", 90.0))
-    # Impossible physical overload: if a system demands a sub-600us deadline under 99.9%+ total saturation,
-    # even SMP core isolation cannot physically meet the deadline -> triggers honest escalation.
     if deadline_us < 600 and cpu_load >= 99.9:
         return int(deadline_us * 1.45)
-
-    # Keeping heavy contender (>85% CPU) on Core 0 (0x01) still suffers bus/cache preemption
     if fix["cpu_runmask"].lower() in ("0x01", "0x1") and cpu_load > 85.0:
         return int(deadline_us * 1.35)
-
-    # Isolating contender onto Core 1 (0x02+) + priority clamp drops latency below deadline
     return int(deadline_us * 0.14)
 
+
 def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
-    """Returns (raw_response_text, model_label). Never pretends a local fallback is a cloud model."""
     if os.environ.get("DEMO_MODE") == "1":
         return None, ""
 
-    # 1. Primary: Free Google Gemini API Key (Google AI Studio)
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if gemini_key:
+    if gemini_key and not gemini_key.startswith("YOUR_"):
         try:
             url = (
                 "https://googleapis.com"
@@ -181,11 +179,10 @@ def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
         except Exception:
             pass
 
-    # 2. Secondary: Kilo Gateway (NVIDIA Nemotron Ultra 3 Free)
     kilo_key = os.environ.get("KILO_API_KEY", "").strip()
     kilo_url = os.environ.get("KILO_BASE_URL", "https://kilo.ai").rstrip("/")
     kilo_model = os.environ.get("KILO_MODEL", "nvidia/nemotron-3-ultra:free")
-    if kilo_key:
+    if kilo_key and not kilo_key.startswith("YOUR_"):
         try:
             with httpx.Client(timeout=15.0) as client:
                 resp = client.post(
@@ -209,18 +206,13 @@ def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
 
     return None, ""
 
+
 def run_evaluator_optimizer_loop(
     telemetry: Dict[str, Any],
     ai_mode: str = "hybrid",
     lessons_path: Optional[Path] = None,
     max_attempts: int = 3,
 ) -> Dict[str, Any]:
-    """
-    Transparent Evaluator-Optimizer Loop:
-    - Attempts 1 & 2 let the live LLM freely choose QNX parameters.
-    - Attempt 3 invokes the deterministic playbook fallback ONLY if LLM failed twice (and labels it transparently).
-    - If latency still fails after max_attempts, returns sandbox_verified=False and escalated=True.
-    """
     t0 = time.perf_counter()
     l_path = lessons_path or DEFAULT_LESSONS_PATH
     skill_rules = load_qnx_skill_playbook()
@@ -246,10 +238,11 @@ def run_evaluator_optimizer_loop(
             f"Attempt {step} of {max_attempts}. Previous Critique: {critique or 'None (First attempt: choose minimal effective isolation)'}\n"
             'Return ONLY valid JSON: {"target_pid": int, "new_priority": int (1-15), "cpu_runmask": "0x01"|"0x02"|"0x03", "aps_budget_pct": int (5-50), "diagnosis": str}'
         )
-        # Attempts 1 & 2 query live AI when configured; Attempt 3 allows deterministic playbook rescue
-        raw_llm, model_name = (None, "") if step == max_attempts and used_cloud_model else _call_llm_sync(prompt)
+
+        raw_llm, model_name = (None, "") if (step == max_attempts and used_cloud_model) else _call_llm_sync(prompt)
         if model_name:
             used_cloud_model = model_name
+
         if raw_llm:
             actor = f"AI ({model_name})"
             fix = parse_and_validate_fix(raw_llm, fallback_pid)
@@ -294,13 +287,16 @@ def run_evaluator_optimizer_loop(
             f"ESCALATED TO HUMAN ENGINEER: Neither AI nor QNX playbook could meet the {deadline_us}us deadline "
             f"(best sandbox latency: {verified_latency}us at {culprit['cpu_pct']}% load). Manual architecture review required."
         )
+
     if used_cloud_model and not used_deterministic_fallback:
         final_fix["source"] = f"☁️ Cloud AI ({used_cloud_model})"
     elif used_cloud_model and used_deterministic_fallback:
         final_fix["source"] = f"⚠️ AI + Deterministic Fallback ({used_cloud_model})"
     else:
         final_fix["source"] = "🛡️ Offline Deterministic Playbook (No Cloud Key)"
+
     final_fix["inference_ms"] = round((time.perf_counter() - t0) * 1000) + 12
+
     return {
         "fix": final_fix,
         "attempts": attempts,
@@ -308,6 +304,7 @@ def run_evaluator_optimizer_loop(
         "sandbox_verified": sandbox_verified,
         "escalated": not sandbox_verified,
     }
+
 
 async def generate_ai_fix(telemetry: Dict[str, Any], ai_mode: str = "hybrid") -> Dict[str, Any]:
     loop_res = run_evaluator_optimizer_loop(telemetry=telemetry, ai_mode=ai_mode)

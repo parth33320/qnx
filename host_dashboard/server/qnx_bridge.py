@@ -1,4 +1,4 @@
-"""
+﻿"""
 qnx_bridge.py - Windows 11 <-> QNX 8.0 QEMU SSH Bridge.
 Deploys compiled QNX binaries, triggers chaos_workload, collects tracelogger + safety_cluster
 microsecond metrics, and applies native QNX core pinning (`on -C`) and priority (`-p`) fixes.
@@ -8,14 +8,14 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 def _qnx_target_configured() -> bool:
     return bool(os.environ.get("QNX_HOST", "").strip())
 
 
-def _ssh_base_args() -> list[str]:
+def _ssh_base_args() -> List[str]:
     args = [
         "-c", "aes128-ctr",
         "-m", "hmac-sha2-256",
@@ -34,7 +34,14 @@ def _exec_ssh(remote_cmd: str, timeout: int = 15) -> Tuple[int, str, str]:
     port = os.environ.get("QNX_PORT", "2222").strip()
     user = os.environ.get("QNX_USER", "root").strip()
 
-    cmd = ["ssh", *_ssh_base_args(), "-o", "ConnectTimeout=5", "-p", port, f"{user}@{host}", remote_cmd]
+    cmd = [
+        "ssh",
+        *_ssh_base_args(),
+        "-o", "ConnectTimeout=5",
+        "-p", port,
+        f"{user}@{host}",
+        remote_cmd,
+    ]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     return proc.returncode, proc.stdout, proc.stderr
 

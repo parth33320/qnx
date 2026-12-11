@@ -1,11 +1,11 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
 
 export PYTHONPATH="."
 export DEMO_MODE="${DEMO_MODE:-1}"
 
-echo "=== 1/3 Installing dependencies ==="
+echo "=== 1/3 Installing lightweight dependencies ==="
 pip install -q fastapi uvicorn httpx pytest
 
 echo "=== 2/3 Running QNX-Gate Automated Verification Suite ==="

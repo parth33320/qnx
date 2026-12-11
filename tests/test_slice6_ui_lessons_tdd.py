@@ -1,5 +1,5 @@
-"""
-tests/test_slice6_ui_lessons_tdd.py - Red-Green TDD for Live Learned Rules & Audit Panel + Launcher.
+﻿"""
+tests/test_slice6_ui_lessons_tdd.py - Red-Green TDD for Live Learned Rules & Audit Panel + Launchers.
 """
 import os
 from pathlib import Path
@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 os.environ["DEMO_MODE"] = "1"
 ROOT = Path(__file__).resolve().parent.parent
+
 
 def test_api_lessons_and_audit_panel():
     from host_dashboard.server.app import app
@@ -18,6 +19,7 @@ def test_api_lessons_and_audit_panel():
     res = client.get("/api/lessons")
     assert res.status_code == 200
     assert len(res.json()["lessons"]) >= 1
+
 
 def test_dashboard_and_launcher_artifacts():
     html = (ROOT / "host_dashboard" / "client" / "index.html").read_text(encoding="utf-8")

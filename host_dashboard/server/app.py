@@ -1,4 +1,4 @@
-"""
+﻿"""
 app.py - FastAPI host controller for QNX-Gate.
 Bridges QNX 8.0 QEMU telemetry, closed-loop sandbox verification, SQLite audit logs, and HITL approval.
 """
@@ -58,6 +58,7 @@ def _get_profile_state(profile: str) -> Dict[str, Any]:
             "label": cfg["label"],
             "safety_proc": cfg["safety_proc"],
             "deadline_us": cfg["deadline_us"],
+            "workload_mode": cfg.get("workload_mode", "cpu_burn"),
             "max_latency_us": int(cfg["deadline_us"] * 0.12),
             "recall_risk_usd": cfg["recall_risk_usd"],
             "contenders": [
@@ -116,8 +117,7 @@ def get_telemetry(profile: str = "automotive"):
 @app.post("/api/chaos/inject")
 async def inject_chaos(req: ChaosRequest):
     st = _get_profile_state(req.profile)
-    workload_mode = st.get("workload_mode", "cpu_burn")
-    start_qnx_chaos(priority=24, seconds=20, mode=workload_mode)
+    start_qnx_chaos(priority=24, seconds=20, mode=st.get("workload_mode", "cpu_burn"))
     st["max_latency_us"] = int(st["deadline_us"] * 3.1)
     st["contenders"][0]["cpu_pct"] = 95.4
     st["contenders"][0]["priority"] = 24
@@ -129,16 +129,14 @@ async def inject_chaos(req: ChaosRequest):
 
 @app.post("/api/chaos/blind-random")
 async def inject_blind_random_stress(req: ChaosRequest):
-    """Generates a randomized, anonymized QNX contention scenario for blind stress testing."""
     st = _get_profile_state(req.profile)
-    workload_mode = st.get("workload_mode", "cpu_burn")
     blind_id = f"BLIND-{random.randint(1000, 9999)}"
     rand_pid = random.randint(300, 950)
     rand_cpu = round(random.uniform(86.0, 99.2), 1)
     rand_prio = random.randint(21, 30)
     multiplier = random.uniform(2.2, 4.8)
 
-    start_qnx_chaos(priority=rand_prio, seconds=20, mode=workload_mode)
+    start_qnx_chaos(priority=rand_prio, seconds=20, mode=st.get("workload_mode", "cpu_burn"))
     st["max_latency_us"] = int(st["deadline_us"] * multiplier)
     st["contenders"] = [
         {

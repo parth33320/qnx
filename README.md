@@ -1,4 +1,4 @@
-# 🛡️ QNX-Gate: Real-Time Mixed-Criticality Safety Gatekeeper & AI Kernel Optimizer
+﻿# 🛡️ QNX-Gate: Real-Time Mixed-Criticality Safety Gatekeeper & AI Kernel Optimizer
 
 [![License: MIT](https://shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Platform: QNX SDP 8.0](https://shields.io/badge/Platform-QNX%20SDP%208.0-blue.svg)](https://qnx.com)
@@ -7,7 +7,7 @@
 ## ⚡ Judge Quick-Test Guide (30-Second Zero-Hassle Verification)
 
 ### For QNX Global Hackathon Judges (Works on Windows, macOS & Linux)
-No hardware or API keys are required to test the full Detect → AI Evaluator-Optimizer → HITL Approval workflow:
+No target hardware or cloud API keys are required to test the full Detect → AI Evaluator-Optimizer → HITL Approval workflow:
 * **Windows (1-Click):** Right-click `start-local.ps1` → **Run with PowerShell** (or run `.\start-local.ps1`).
 * **macOS / Linux (1-Command):** Run `bash start-local.sh`.
 * **What happens automatically:** Installs lightweight Python dependencies, runs the `pytest` verification suite, and opens `http://127.0.0.1:8000`. Click **Deploy Buggy OTA Update** (or **Blind Random Stress Test**) → **AI Tune & Verify** → **Approve QNX Policy & Unlock Release**.
@@ -18,7 +18,7 @@ No hardware or API keys are required to test the full Detect → AI Evaluator-Op
 2. **Trigger a Live QNX Regression into Jira:** Send a sample regression payload to your Forge webtrigger URL (or set `JIRA_WEBHOOK_URL` in QNX-Gate and click **Deploy Buggy OTA Update**):
    ```bash
    curl -X POST "<YOUR_FORGE_WEBTRIGGER_URL>" -H "Content-Type: application/json" \
-     -d '{"event":"QNX_SAFETY_REGRESSION","profile":"automotive","summary":"[QNX-Gate] Automotive SDV Deadline Missed: 49600us > 16000us","risk":"\$650M Recall Exposure","metrics":{"safety_proc":"safety_cluster","deadline_us":16000,"max_latency_us":49600},"culprit":{"pid":204,"name":"driver_cam_ai","cpu_pct":95.4,"priority":24,"runmask":"0x01"}}'
+     -d '"'"'{"event":"QNX_SAFETY_REGRESSION","profile":"automotive","summary":"[QNX-Gate] Automotive SDV Deadline Missed: 49600us > 16000us","risk":"$650M Recall Exposure","metrics":{"safety_proc":"safety_cluster","deadline_us":16000,"max_latency_us":49600},"culprit":{"pid":204,"name":"driver_cam_ai","cpu_pct":95.4,"priority":24,"runmask":"0x01"}}'"'"'
    ```
 3. **Verify in Jira & Rovo:** Open the newly created Jira Bug issue, view the **QNX-Gate Real-Time Telemetry** panel, and open **Rovo Chat** → select **QNX-Gate Safety Engineer** → ask *"Analyze the QNX deadline regression on this Jira ticket"* and *"Approve the QNX scheduling fix"*.
 
@@ -36,7 +36,7 @@ Modern Software-Defined Vehicles (SDVs), medical devices, and industrial robots 
 
 **QNX-Gate solves this in three automated stages:**
 1. **Sub-Microsecond Detection (`qnx-target/`):** Uses native QNX `ClockCycles()`, `SYSPAGE_ENTRY(qtime)->cycles_per_sec`, and `tracelogger` / `traceprinter` to catch deadline misses down to the microsecond.
-2. **Closed-Loop AI Resource Tuning (`host_dashboard/server/optimizer.py`):** Anonymizes process telemetry so the AI generalizes across blind industry profiles (**Automotive SDV**, **ICU Ventilator**, **Factory Robot E-Stop**), outputting strict schema-validated JSON policies (`new_priority`, `cpu_runmask`, `aps_budget_pct`)—never fragile raw C rewrites.
+2. **Closed-Loop AI Resource Tuning (`host_dashboard/server/optimizer.py`):** Anonymizes process telemetry so the AI generalizes across blind industry profiles (**Automotive SDV**, **ICU Ventilator**, **Factory Robot E-Stop**, **Avionics**, **Smart Grid**), outputting strict schema-validated JSON policies (`new_priority`, `cpu_runmask`, `aps_budget_pct`)—never fragile raw C rewrites.
 3. **Sandbox Verification + Human-in-the-Loop Gate:** Applies native QNX CPU affinity (`on -C`) and scheduling priority (`-p`) on QEMU, verifies latency drops back below the hard deadline, and requires human sign-off before unlocking the release gate.
 
 ---
@@ -52,17 +52,21 @@ qnx-gate/
 ├── qnx-target/                         # Native C programs compiled with QNX SDP 8.0 (qcc)
 │   ├── Makefile                        # Cross-compiles for x86_64 or aarch64le QEMU
 │   ├── safety_cluster.c                # Hard real-time loop using <sys/neutrino.h> & ClockCycles()
-│   ├── chaos_workload.c                # Configurable noisy-neighbor contention generator
+│   ├── chaos_workload.c                # Multi-mode contention: cpu_burn / mem_stream / micro_burst
 │   └── trace_collector.sh              # Runs tracelogger + traceprinter & collects pidin metrics
 ├── host_dashboard/                     # Windows / Host Control Plane & Web UI
 │   ├── server/
 │   │   ├── app.py                      # FastAPI control plane & HITL release state machine
 │   │   ├── optimizer.py                # Kernel trace analyzer & guardrailed AI JSON tuner
 │   │   ├── qnx_bridge.py               # OpenSSH/SCP bridge to live QNX 8.0 QEMU target
-│   │   └── forge_bridge.py             # Optional Atlassian Jira/Rovo webhook integration
+│   │   ├── forge_bridge.py             # Optional Atlassian Jira/Rovo webhook integration
+│   │   └── audit_store.py              # SQLite audit trace persistence (Layer 13)
 │   └── client/
 │       └── index.html                  # Real-time microsecond telemetry & HITL dashboard
 ├── qnx-gate-forge/                     # Optional Atlassian Forge + Rovo Agent + MCP integration
+├── qnx-skill/                          # Agent skill playbook + continual learning (lessons_learned.json)
+│   ├── SKILL.md
+│   └── lessons_learned.json
 └── tests/                              # Red-Green TDD unit, API, and Playwright E2E test suites
 ```
 
@@ -117,11 +121,13 @@ python -m uvicorn host_dashboard.server.app:app --host 127.0.0.1 --port 8000
 
 QNX-Gate strips application-specific names before AI analysis so the same trace-optimization engine works across blind safety-critical profiles:
 
-| Profile | Safety-Critical Loop | Contender Workload | Hard Deadline |
-| :--- | :--- | :--- | :--- |
-| **Automotive SDV** | `safety_cluster` (ADAS / Cluster Alert) | `driver_cam_ai` (OTA Vision Update) | `16,000 µs` (16 ms) |
-| **Medical Device** | `vent_pressure_ctl` (ICU Ventilator) | `ehr_telemetry_sync` (Hospital Upload) | `5,000 µs` (5 ms) |
-| **Industrial Robotics** | `joint_estop_guard` (Robot Collision Stop) | `vision_defect_net` (Part Inspection) | `2,000 µs` (2 ms) |
+| Profile | Safety-Critical Loop | Contender Workload | Hard Deadline | Workload Mode |
+| :--- | :--- | :--- | :--- | :--- |
+| **Automotive SDV** | `safety_cluster` (ADAS / Cluster Alert) | `driver_cam_ai` (OTA Vision Update) | `16,000 µs` (16 ms) | `cpu_burn` |
+| **Medical Device** | `vent_pressure_ctl` (ICU Ventilator) | `ehr_telemetry_sync` (Hospital Upload) | `5,000 µs` (5 ms) | `mem_stream` |
+| **Industrial Robotics** | `joint_estop_guard` (Robot Collision Stop) | `vision_defect_net` (Part Inspection) | `2,000 µs` (2 ms) | `micro_burst` |
+| **Aerospace** | `fly_by_wire_loop` (Flight Control) | `cabin_satcom_sync` (Satcom) | `4,000 µs` (4 ms) | `micro_burst` |
+| **Energy** | `grid_fault_trip` (Substation Breaker) | `scada_analytics_ml` (ML Analytics) | `3,000 µs` (3 ms) | `micro_burst` |
 
 ---
 

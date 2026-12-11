@@ -1,11 +1,11 @@
-# start-local.ps1 - Zero-config 1-click launcher for Windows judges
+﻿# start-local.ps1 - Zero-config 1-click launcher for Windows judges
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 
 $env:PYTHONPATH = "."
 if (-not $env:DEMO_MODE) { $env:DEMO_MODE = "1" }
 
-Write-Host "=== 1/3 Installing dependencies ===" -ForegroundColor Cyan
+Write-Host "=== 1/3 Installing lightweight dependencies ===" -ForegroundColor Cyan
 pip install -q fastapi uvicorn httpx pytest
 
 Write-Host "=== 2/3 Running QNX-Gate Automated Verification Suite ===" -ForegroundColor Cyan

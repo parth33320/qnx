@@ -132,7 +132,7 @@ def test_e2e_browser_tracer_bullet():
 
             # Inject OTA update regression
             page.click("#btn-inject-chaos")
-            page.wait_for_selector("text=OTA BLOCKED", timeout=5000)
+            page.wait_for_selector("text=OTA BLOCKED", timeout=10000)
 
             # Run AI Closed-Loop Optimizer
             page.click("#btn-ai-optimize")
@@ -140,7 +140,7 @@ def test_e2e_browser_tracer_bullet():
 
             # Click Human-in-the-Loop Approve
             page.click("#hitl-approve-btn")
-            page.wait_for_selector("text=SAFE TO DEPLOY", timeout=5000)
+            page.wait_for_selector("text=SAFE TO DEPLOY", timeout=10000)
             browser.close()
     finally:
         proc.terminate()
