@@ -90,6 +90,7 @@ def test_e2e_browser_workflow_rail_digital_twin_and_n_processes(tmp_path):
 
             page.click("#btn-inject-chaos")
             page.wait_for_selector("text=OTA BLOCKED")
+            page.wait_for_selector("#proc-list .proc-item:nth-child(3)")
             assert "fault" in (page.locator("#step-2").get_attribute("class") or "")
             assert len(page.locator("#proc-list .proc-item").all()) >= 3
 
