@@ -175,32 +175,6 @@ def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
                 return text, "gemini-2.5-flash"
         except Exception as exc:
             os.environ["LAST_LLM_ERR"] = str(exc)[:60]
-
-    kilo_key = os.environ.get("KILO_API_KEY", "").strip()
-    kilo_url = os.environ.get("KILO_BASE_URL", "https://kilo.ai").rstrip("/")
-    kilo_model = os.environ.get("KILO_MODEL", "nvidia/nemotron-3-ultra:free")
-    if kilo_key and not kilo_key.startswith("YOUR_"):
-        try:
-            with httpx.Client(timeout=15.0) as client:
-                resp = client.post(
-                    f"{kilo_url}/chat/completions",
-                    headers={"Authorization": f"Bearer {kilo_key}", "Content-Type": "application/json"},
-                    json={
-                        "model": kilo_model,
-                        "messages": [
-                            {"role": "system", "content": "Output valid JSON only. Do not output thinking steps."},
-                            {"role": "user", "content": prompt},
-                        ],
-                        "temperature": 0,
-                        "max_tokens": 350,
-                    },
-                )
-                resp.raise_for_status()
-                text = resp.json()["choices"][0]["message"]["content"]
-                return text, kilo_model
-        except Exception as exc:
-            os.environ["LAST_LLM_ERR"] = str(exc)[:60]
-
     return None, ""
 
 
@@ -312,6 +286,7 @@ async def generate_ai_fix(telemetry: Dict[str, Any], ai_mode: str = "hybrid") ->
     out["sandbox_verified"] = loop_res["sandbox_verified"]
     out["escalated"] = loop_res["escalated"]
     return out
+
 
 
 

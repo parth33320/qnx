@@ -1,5 +1,5 @@
 ﻿"""
-tests/test_slice6_ui_lessons_tdd.py - Red-Green TDD for Live Learned Rules & Audit Panel + Launchers.
+tests/test_slice6_ui_lessons_tdd.py - Red-Green TDD for Cinematic Mission-Control UI + Launchers.
 """
 import os
 from pathlib import Path
@@ -23,8 +23,15 @@ def test_api_lessons_and_audit_panel():
 
 def test_dashboard_and_launcher_artifacts():
     html = (ROOT / "host_dashboard" / "client" / "index.html").read_text(encoding="utf-8")
-    assert 'id="learned-rules-list"' in html
+    # Cinematic Mission-Control UI elements
+    assert 'id="proposal-card"' in html
+    assert 'Proposed QNX Kernel Scheduling Policy' in html
+    assert 'id="spec-grid"' in html
+    assert 'id="attempts-list"' in html
+    assert 'id="hitl-approve-btn"' in html
+    assert 'id="tune-btn"' in html
     assert "/api/lessons" in html
+    assert "/api/audit-log" in html
 
     ps1 = (ROOT / "start-local.ps1").read_text(encoding="utf-8")
     assert "pytest" in ps1

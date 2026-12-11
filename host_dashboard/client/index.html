@@ -1,218 +1,391 @@
-<!doctype html>
-<html lang="en">
+﻿<!doctype html>
+<html lang="en" data-theme="obsidian">
 <head>
   <meta charset="UTF-8" />
-  <title>QNX-Gate · Mixed-Criticality Release Gatekeeper</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QNX-Gate — Deterministic RTOS Release Gate</title>
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
   <style>
-    body { margin:0; font-family:system-ui,-apple-system,sans-serif; background:#0d1117; color:#e6edf3; }
-    .wrap { max-width:960px; margin:28px auto; padding:0 20px; }
-    .top { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #30363d; padding-bottom:16px; }
-    .badge { padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px; }
-    .ok { background:#0d2818; color:#3fb950; border:1px solid #238636; }
-    .bad { background:#2d1115; color:#ff7b72; border:1px solid #da3633; }
-    .card { background:#161b22; border:1px solid #30363d; border-radius:12px; padding:20px; margin-top:18px; }
-    .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-    button, select { background:#21262d; color:#e6edf3; border:1px solid #30363d; padding:10px 16px; border-radius:8px; font-weight:600; cursor:pointer; }
-    button.primary { background:#238636; border-color:#2ea043; color:#fff; }
-    button.danger { background:#b62324; border-color:#da3633; color:#fff; }
-    .bar-bg { background:#0d1117; border-radius:8px; height:22px; overflow:hidden; margin-top:8px; border:1px solid #30363d; }
-    .bar-fill { height:100%; transition:width 0.3s; }
-    .hitl { border:2px solid #e3b341; background:#1c1910; }
-    code { color:#79c0ff; }
+    :root, [data-theme="obsidian"] {
+      --background: oklch(0.14 0.015 245);
+      --foreground: oklch(0.96 0.01 240);
+      --card: oklch(0.19 0.02 245);
+      --primary: oklch(0.78 0.15 205);
+      --primary-foreground: oklch(0.14 0.02 245);
+      --secondary: oklch(0.24 0.025 245);
+      --muted-foreground: oklch(0.72 0.02 240);
+      --destructive: oklch(0.62 0.22 25);
+      --success: oklch(0.74 0.17 155);
+      --amber: oklch(0.80 0.16 75);
+      --border: oklch(0.78 0.15 205 / 24%);
+      --paper: oklch(0.97 0.01 235);
+      --paper-ink: oklch(0.18 0.02 245);
+      --scene: radial-gradient(ellipse at 50% 20%, oklch(0.24 0.05 220), oklch(0.10 0.015 245) 78%);
+    }
+    [data-theme="cobalt"] {
+      --background: oklch(0.13 0.03 260);
+      --card: oklch(0.18 0.04 260);
+      --primary: oklch(0.75 0.16 250);
+      --primary-foreground: oklch(0.98 0 0);
+      --secondary: oklch(0.23 0.045 260);
+      --muted-foreground: oklch(0.72 0.03 255);
+      --border: oklch(0.75 0.16 250 / 28%);
+      --paper: oklch(0.96 0.015 250);
+      --paper-ink: oklch(0.16 0.03 260);
+      --scene: radial-gradient(ellipse at 50% 20%, oklch(0.26 0.08 255), oklch(0.09 0.02 260) 78%);
+    }
+    [data-theme="daylight"] {
+      --background: oklch(0.95 0.01 240);
+      --foreground: oklch(0.18 0.02 245);
+      --card: oklch(0.99 0.005 240);
+      --primary: oklch(0.52 0.17 225);
+      --primary-foreground: oklch(0.99 0 0);
+      --secondary: oklch(0.91 0.015 240);
+      --muted-foreground: oklch(0.45 0.02 245);
+      --border: oklch(0.25 0.03 245 / 16%);
+      --paper: oklch(0.99 0.005 240);
+      --paper-ink: oklch(0.18 0.02 245);
+      --scene: radial-gradient(ellipse at 50% 15%, oklch(0.99 0.01 220), oklch(0.91 0.015 240) 80%);
+    }
+
+    * { box-sizing: border-box; border-color: var(--border); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--scene);
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: "Inter", system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Tandem-inspired Cinematic Lighting & Tension Layers */
+    .cine-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .cine-spot { background: radial-gradient(ellipse 60% 42% at 50% 22%, color-mix(in oklab, var(--primary) 15%, transparent), transparent 72%); }
+    .cine-vignette { background: radial-gradient(ellipse 88% 78% at 50% 45%, transparent 58%, color-mix(in oklab, var(--background) 82%, black) 100%); transition: all 0.5s ease; }
+    .cine-tension { animation: tension 1.2s ease-in-out infinite; background: radial-gradient(ellipse 75% 65% at 50% 45%, transparent 38%, color-mix(in oklab, var(--destructive) 42%, black) 100%); }
+    .cine-grid {
+      opacity: 0.045;
+      background-image: linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    @keyframes tension { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
+
+    .container { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
+    .brand-eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.28em; color: var(--primary); margin: 0 0 6px; }
+    .hero-title {
+      margin: 0;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: clamp(2rem, 3.6vw, 2.85rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+
+    .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    select, .pill {
+      background: color-mix(in oklab, var(--card) 82%, transparent);
+      backdrop-filter: blur(12px);
+      color: var(--foreground);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+    .pill-live { color: var(--success); border-color: color-mix(in oklab, var(--success) 45%, transparent); }
+
+    .grid-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 22px; }
+    .glass-card {
+      background: color-mix(in oklab, var(--card) 78%, transparent);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 22px 48px -20px rgba(0,0,0,0.55);
+    }
+    .card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted-foreground); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+    .status-banner {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 9px 16px; border-radius: 999px; font-weight: 800; font-size: 13px; letter-spacing: 0.06em;
+    }
+    .status-ok { background: color-mix(in oklab, var(--success) 18%, transparent); color: var(--success); border: 1px solid color-mix(in oklab, var(--success) 50%, transparent); }
+    .status-blocked { background: color-mix(in oklab, var(--destructive) 22%, transparent); color: #ff8a80; border: 1px solid color-mix(in oklab, var(--destructive) 65%, transparent); animation: pulse-red 1.6s infinite; }
+    @keyframes pulse-red { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); } 50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } }
+
+    .metric-hero { font-family: "JetBrains Mono", monospace; font-size: clamp(2.4rem, 4.5vw, 3.4rem); font-weight: 700; margin: 14px 0 6px; letter-spacing: -0.02em; }
+    .metric-sub { font-size: 13px; color: var(--muted-foreground); }
+
+    .bar-track { height: 10px; background: rgba(128,128,128,0.22); border-radius: 999px; overflow: hidden; margin: 16px 0 8px; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease; }
+
+    /* Action Buttons with Tandem Shine */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    button {
+      cursor: pointer; border: none; border-radius: 12px; padding: 12px 18px;
+      font-family: inherit; font-size: 13.5px; font-weight: 700; transition: transform 0.15s ease, filter 0.2s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      position: relative; overflow: hidden;
+      background: var(--primary); color: var(--primary-foreground);
+      box-shadow: 0 10px 26px -10px var(--primary);
+    }
+    .btn-primary::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.38) 50%, transparent 65%);
+      transform: translateX(-120%); animation: shine 4.5s ease-in-out infinite;
+    }
+    @keyframes shine { 0%, 65% { transform: translateX(-120%); } 88%, 100% { transform: translateX(120%); } }
+
+    .btn-danger { background: color-mix(in oklab, var(--destructive) 88%, black); color: #fff; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+
+    /* Crisp Engineering Spec Card with Tandem 3D Deal Reveal */
+    .policy-card {
+      margin-top: 24px;
+      background: var(--paper);
+      color: var(--paper-ink);
+      border-radius: 22px;
+      padding: 26px;
+      border: 2px solid var(--primary);
+      box-shadow: 0 28px 56px -20px rgba(0,0,0,0.65);
+      animation: cardDeal 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    @keyframes cardDeal { from { opacity: 0; transform: perspective(1200px) rotateX(-12deg) translateY(18px); } to { opacity: 1; transform: none; } }
+
+    .policy-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid rgba(15, 23, 42, 0.14); padding-bottom: 12px; margin-bottom: 14px; }
+    .policy-title { font-family: "Space Grotesk", sans-serif; font-size: 21px; font-weight: 700; margin: 0; }
+    .source-badge { background: rgba(14, 165, 233, 0.14); color: #0369a1; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+    .spec-box { background: rgba(15, 23, 42, 0.04); border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 12px; padding: 10px 12px; font-family: "JetBrains Mono", monospace; font-size: 13.5px; font-weight: 700; }
+    .spec-box span { display: block; font-family: "Inter", sans-serif; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.65; margin-bottom: 3px; }
+    .attempt-row { font-family: "JetBrains Mono", monospace; font-size: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.05); margin-top: 6px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted-foreground); padding: 8px 6px; border-bottom: 1px solid var(--border); }
+    td { padding: 10px 6px; border-bottom: 1px solid rgba(128,128,128,0.12); font-family: "JetBrains Mono", monospace; }
   </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <div>
-      <h1 style="margin:0;font-size:22px;">🛡️ QNX-Gate · Real-Time Safety Gatekeeper</h1>
-      <div style="color:#8b949e;font-size:13px;margin-top:4px;">QNX SDP 8.0 QEMU · Microsecond Kernel Trace & Closed-Loop AI Tuner</div>
-    </div>
-    <div style="display:flex;gap:10px;align-items:center;">
-      <select id="profile-select" onchange="refresh()">
-        <option value="automotive">🚗 Automotive SDV (16ms)</option>
-        <option value="medical">🏥 ICU Ventilator (5ms)</option>
-        <option value="robotics">🦾 Robot E-Stop (2ms)</option>
-        <option value="aerospace">✈️ Avionics Flight Bus (4ms)</option>
-        <option value="energy">⚡ Smart Grid Breaker (3ms)</option>
-      </select>
-      <span id="gate-badge" class="badge ok">✅ SAFE TO DEPLOY</span>
-    </div>
-  </div>
+  <div class="cine-layer cine-grid"></div>
+  <div class="cine-layer cine-spot"></div>
+  <div id="vignette" class="cine-layer cine-vignette"></div>
 
-  <div class="grid">
-    <div class="card">
-      <div style="font-size:12px;color:#8b949e;text-transform:uppercase;">Safety-Critical Loop Latency</div>
-      <div style="font-size:28px;font-weight:800;margin-top:6px;" id="lat-val">-- µs</div>
-      <div style="font-size:13px;color:#8b949e;" id="deadline-val">Deadline: -- µs</div>
-      <div class="bar-bg"><div id="lat-bar" class="bar-fill" style="width:15%;background:#3fb950;"></div></div>
-    </div>
-
-    <div class="card">
-      <div style="font-size:12px;color:#8b949e;text-transform:uppercase;">QNX 8.0 Contender Workload</div>
-      <div style="font-size:18px;font-weight:700;margin-top:6px;" id="contender-name">--</div>
-      <div style="font-size:13px;color:#8b949e;margin-top:4px;" id="contender-meta">--</div>
-      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
-        <button id="btn-inject-chaos" class="danger" onclick="injectChaos()">⚠️ Deploy Buggy OTA Update</button>
-        <button id="btn-blind-random" onclick="runBlindRandom()">🎲 Blind Random Stress Test</button>
-        <button id="btn-ai-optimize" class="primary" onclick="runOptimize()">🤖 AI Tune & Verify</button>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <p class="brand-eyebrow">QNX 8.0 Microkernel × Gemini 2.5 Flash × Atlassian Rovo</p>
+        <h1 class="hero-title">QNX-Gate Control Plane</h1>
       </div>
+      <div class="controls-bar">
+        <span id="qnx-badge" class="pill pill-live">● QNX 8.0 QEMU Live</span>
+        <select id="profile-select" onchange="refreshTelemetry()">
+          <option value="automotive">Automotive SDV Cockpit & ADAS (16,000 µs)</option>
+          <option value="medical">ICU Ventilator Control Loop (5,000 µs)</option>
+          <option value="robotics">Factory Robot Collision Stop (2,000 µs)</option>
+          <option value="aerospace">Avionics Flight Control Bus (4,000 µs)</option>
+          <option value="energy">Smart Grid Substation Breaker (3,000 µs)</option>
+        </select>
+        <select id="theme-select" onchange="setTheme(this.value)" title="Console Theme">
+          <option value="obsidian">Obsidian Telemetry</option>
+          <option value="cobalt">Avionics Cobalt</option>
+          <option value="daylight">Daylight Lab</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="grid-main">
+      <section class="glass-card">
+        <div class="card-label">
+          <span>Deterministic Release Gate</span>
+          <span id="risk-pill" style="color: var(--amber); font-weight: 700;">$650M Recall Exposure</span>
+        </div>
+        <div id="status-pill" class="status-banner status-ok">✓ SAFE TO DEPLOY</div>
+        <div id="latency-val" class="metric-hero">-- µs</div>
+        <div id="deadline-sub" class="metric-sub">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
+        <div class="bar-track"><div id="latency-bar" class="bar-fill" style="width: 15%; background: var(--success);"></div></div>
+
+        <div class="btn-row">
+          <button id="btn-inject-chaos" class="btn-danger" onclick="injectChaos()">⚡ Deploy Buggy OTA Update</button>
+          <button id="btn-blind-random" class="btn-outline" onclick="injectBlindStress()">🎲 Blind Random Stress Test</button>
+          <button id="tune-btn" class="btn-primary" onclick="runAiTune()">✨ AI Tune & Verify</button>
+        </div>
+      </section>
+
+      <section class="glass-card">
+        <div class="card-label"><span>QNX Kernel Process Table (pidin)</span><span>SMP 2-Core</span></div>
+        <table>
+          <thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Prio</th><th>Mask</th></tr></thead>
+          <tbody id="contenders-body"></tbody>
+        </table>
+      </section>
     </div>
+
+    <div class="grid-main">
+      <section class="glass-card">
+        <div class="card-label"><span>Continual Learning Rules (Skill Memory)</span></div>
+        <ul id="learned-rules-list" style="margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted-foreground); line-height: 1.55;">
+          <li>No failure rules recorded yet. Run AI Tune & Verify to generate rules.</li>
+        </ul>
+      </section>
+      <section class="glass-card">
+        <div class="card-label"><span>Persistent Audit Trail (SQLite)</span></div>
+        <ul id="audit-trace-list" style="margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted-foreground); line-height: 1.55;">
+          <li>No proposals audited yet.</li>
+        </ul>
+      </section>
+    </div>
+
+    <section id="proposal-card" class="policy-card" style="display: none;">
+      <div class="policy-header">
+        <h2 class="policy-title">Proposed QNX Kernel Scheduling Policy</h2>
+        <span id="ai-source-badge" class="source-badge">☁️ Cloud AI (gemini-2.5-flash)</span>
+      </div>
+      <p id="ai-diagnosis" style="margin: 0 0 14px; line-height: 1.55; font-size: 14.5px;"></p>
+      <div id="spec-grid" class="spec-grid"></div>
+      <div id="attempts-list"></div>
+      <div class="btn-row">
+        <button id="hitl-approve-btn" class="btn-primary" style="background: #15803d; color: #fff;" onclick="approvePolicy()">✓ Approve QNX Policy & Unlock Release</button>
+      </div>
+    </section>
   </div>
 
-  <div id="hitl-card" class="card hitl" style="display:none;">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong style="color:#e3b341;">⏸ HUMAN-IN-THE-LOOP APPROVAL REQUIRED</strong>
-      <span id="ai-source" style="font-size:12px;color:#8b949e;"></span>
-    </div>
-    <p id="ai-diag" style="font-size:14px;line-height:1.5;"></p>
-    <div id="ai-diff" style="font-size:13px;margin-bottom:14px;"></div>
-    <button id="hitl-approve-btn" class="primary" onclick="approveFix()">✅ Approve QNX Policy & Unlock Release</button>
-  </div>
+  <script>
+    let currentProposalId = null;
 
-  <div class="grid">
-    <div class="card">
-      <div style="font-size:12px;color:#8b949e;text-transform:uppercase;">🧠 Continual Learning Rules (Level 5 Skill Memory)</div>
-      <ul id="learned-rules-list" style="margin:10px 0 0;padding-left:18px;font-size:13px;color:#c9d1d9;line-height:1.5;">
-        <li>No failure rules recorded yet. Run AI Tune & Verify to generate rules.</li>
-      </ul>
-    </div>
+    function setTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem("qnx-console-theme", t);
+    }
+    const saved = localStorage.getItem("qnx-console-theme");
+    if (saved) { setTheme(saved); document.getElementById("theme-select").value = saved; }
 
-    <div class="card">
-      <div style="font-size:12px;color:#8b949e;text-transform:uppercase;">📋 Persistent Audit Trail (SQLite)</div>
-      <ul id="audit-trace-list" style="margin:10px 0 0;padding-left:18px;font-size:13px;color:#c9d1d9;line-height:1.5;">
-        <li>No proposals audited yet.</li>
-      </ul>
-    </div>
-  </div>
-</div>
+    function renderReport(data) {
+      const blocked = data.violation || data.status === "BLOCKED";
+      const pill = document.getElementById("status-pill");
+      const vig = document.getElementById("vignette");
+      pill.className = "status-banner " + (blocked ? "status-blocked" : "status-ok");
+      pill.textContent = blocked ? "⛔ OTA BLOCKED — DEADLINE BREACH" : "✓ SAFE TO DEPLOY";
+      vig.className = "cine-layer cine-vignette" + (blocked ? " cine-tension" : "");
 
-<script>
-let currentProposalId = null;
+      document.getElementById("latency-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
+      document.getElementById("deadline-sub").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})`;
+      document.getElementById("risk-pill").textContent = data.recall_risk_usd || "";
 
-async function refreshObservability() {
-  const [lRes, aRes] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
-  const lData = await lRes.json();
-  const aData = await aRes.json();
+      const pct = Math.min(100, Math.round((data.max_latency_us / Math.max(1, data.deadline_us)) * 75));
+      const bar = document.getElementById("latency-bar");
+      bar.style.width = pct + "%";
+      bar.style.background = blocked ? "var(--destructive)" : "var(--success)";
 
-  const rulesEl = document.getElementById("learned-rules-list");
-  if (lData.lessons && lData.lessons.length > 0) {
-    rulesEl.innerHTML = lData.lessons.map(rule => `<li>${rule}</li>`).join("");
-  }
+      const tbody = document.getElementById("contenders-body");
+      tbody.innerHTML = (data.contenders || []).map(c => `
+        <tr>
+          <td style="font-weight:700;">${c.name}</td>
+          <td>${c.pid}</td>
+          <td>${c.cpu_pct}%</td>
+          <td>${c.priority}</td>
+          <td>${c.runmask}</td>
+        </tr>
+      `).join("");
+    }
 
-  const auditEl = document.getElementById("audit-trace-list");
-  if (aData.traces && aData.traces.length > 0) {
-    auditEl.innerHTML = aData.traces.slice(0, 5).map(t =>
-      `<li><code>${t.proposal_id}</code> (${t.profile}): ${t.before_us}µs → ${t.after_us}µs · ` +
-      `${t.approved ? "<strong style='color:#3fb950;'>APPROVED</strong>" : "<span style='color:#e3b341;'>PENDING</span>"}</li>`
-    ).join("");
-  }
-}
+    async function refreshTelemetry() {
+      const profile = document.getElementById("profile-select").value;
+      const res = await fetch(`/api/telemetry?profile=${encodeURIComponent(profile)}`);
+      renderReport(await res.json());
+      await refreshObservability();
+    }
 
-async function refresh() {
-  const profile = document.getElementById("profile-select").value;
-  const res = await fetch(`/api/telemetry?profile=${profile}`);
-  const d = await res.json();
-  const badge = document.getElementById("gate-badge");
-  const bar = document.getElementById("lat-bar");
-  document.getElementById("lat-val").textContent = `${d.max_latency_us.toLocaleString()} µs`;
-  document.getElementById("deadline-val").textContent = `Hard Deadline: ${d.deadline_us.toLocaleString()} µs · ${d.recall_risk_usd}`;
-  const pct = Math.min(100, Math.round((d.max_latency_us / d.deadline_us) * 50));
-  bar.style.width = `${pct}%`;
+    async function injectChaos() {
+      const profile = document.getElementById("profile-select").value;
+      const res = await fetch("/api/chaos/inject", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile })
+      });
+      renderReport(await res.json());
+    }
 
-  if (d.violation) {
-    badge.className = "badge bad";
-    badge.textContent = "🚨 OTA BLOCKED · DEADLINE MISSED";
-    bar.style.background = "#da3633";
-  } else {
-    badge.className = "badge ok";
-    badge.textContent = "✅ SAFE TO DEPLOY";
-    bar.style.background = "#3fb950";
-  }
-  const c = d.contenders[0];
-  document.getElementById("contender-name").textContent = `${c.name} (PID ${c.pid})`;
-  document.getElementById("contender-meta").textContent = `CPU: ${c.cpu_pct}% · QNX Priority: ${c.priority} · Runmask: ${c.runmask}`;
-  await refreshObservability();
-}
+    async function injectBlindStress() {
+      const profile = document.getElementById("profile-select").value;
+      const res = await fetch("/api/chaos/blind-random", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile })
+      });
+      renderReport(await res.json());
+    }
 
-async function injectChaos() {
-  const profile = document.getElementById("profile-select").value;
-  document.getElementById("hitl-card").style.display = "none";
-  await fetch("/api/chaos/inject", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({profile, mode: "cpu_starvation"})
-  });
-  await refresh();
-}
+    async function runAiTune() {
+      const btn = document.getElementById("tune-btn");
+      btn.disabled = true; btn.textContent = "⏳ Gemini 2.5 Flash Reasoning…";
+      try {
+        const profile = document.getElementById("profile-select").value;
+        const res = await fetch("/api/optimize", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ profile, ai_mode: "hybrid" })
+        });
+        const data = await res.json();
+        currentProposalId = data.proposal_id;
+        const card = document.getElementById("proposal-card");
+        card.style.display = "block";
+        document.getElementById("ai-source-badge").textContent = data.fix.source || "☁️ Cloud AI";
+        document.getElementById("ai-diagnosis").textContent = data.fix.diagnosis;
+        document.getElementById("spec-grid").innerHTML = `
+          <div class="spec-box"><span>Target PID</span>${data.fix.target_pid}</div>
+          <div class="spec-box"><span>Core Runmask</span>${data.fix.cpu_runmask}</div>
+          <div class="spec-box"><span>Clamped Priority</span>${data.fix.new_priority}</div>
+          <div class="spec-box"><span>APS CPU Budget</span>${data.fix.aps_budget_pct}%</div>
+          <div class="spec-box"><span>Sandbox Verified</span>${Number(data.after_latency_us).toLocaleString()} µs</div>
+        `;
+        document.getElementById("attempts-list").innerHTML = (data.attempts || []).map(a => `
+          <div class="attempt-row">${a.passed ? "✅" : "⚠️"} Attempt ${a.attempt} [${a.actor}]: ${a.measured_latency_us} µs (Runmask ${a.fix.cpu_runmask}, Prio ${a.fix.new_priority})</div>
+        `).join("");
+        document.getElementById("approve-btn").style.display = data.awaiting_hitl ? "inline-block" : "none";
+      } finally {
+        btn.disabled = false; btn.textContent = "✨ AI Tune & Verify";
+      }
+    }
 
-async function runBlindRandom() {
-  const profile = document.getElementById("profile-select").value;
-  document.getElementById("hitl-card").style.display = "none";
-  const res = await fetch("/api/chaos/blind-random", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({profile, mode: "blind_random"})
-  });
-  const d = await res.json();
-  await refresh();
-  document.getElementById("contender-name").textContent = `${d.contenders[0].name} (PID ${d.contenders[0].pid}) · ${d.blind_test_id}`;
-}
+    async function approvePolicy() {
+      if (!currentProposalId) return;
+      const res = await fetch("/api/hitl/approve", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proposal_id: currentProposalId })
+      });
+      document.getElementById("proposal-card").style.display = "none";
+      renderReport(await res.json());
+      await refreshObservability();
+    }
 
-async function runOptimize() {
-  const profile = document.getElementById("profile-select").value;
-  const res = await fetch("/api/optimize", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({profile, ai_mode: "hybrid"})
-  });
-  const opt = await res.json();
-  currentProposalId = opt.proposal_id;
-  document.getElementById("ai-source").textContent = `${opt.fix.source} · ${opt.fix.inference_ms}ms`;
-  document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
+    async function refreshObservability() {
+      const [lRes, aRes] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
+      const lData = await lRes.json();
+      const aData = await aRes.json();
 
-  const traceHtml = (opt.attempts || []).map(a =>
-    `<div style="margin:4px 0;padding:6px 8px;border-radius:6px;background:#0d1117;">` +
-    `${a.passed ? "✅" : "❌"} <strong>Attempt ${a.attempt} [${a.actor}]:</strong> Measured <code>${a.measured_latency_us} µs</code> ` +
-    `(Runmask <code>${a.fix.cpu_runmask}</code>, Prio <code>${a.fix.new_priority}</code>) ` +
-    `${a.critique ? `<span style="color:#ff7b72;">— ${a.critique}</span>` : `<span style="color:#3fb950;">— Passed Sandbox Gate</span>`}` +
-    `</div>`
-  ).join("");
+      const rulesEl = document.getElementById("learned-rules-list");
+      if (lData.lessons && lData.lessons.length > 0) {
+        rulesEl.innerHTML = lData.lessons.map(rule => `<li>${rule}</li>`).join("");
+      }
 
-  document.getElementById("ai-diff").innerHTML =
-    traceHtml +
-    `<div style="margin-top:8px;">Final Verified Policy: <code>${opt.before_latency_us} µs → ${opt.after_latency_us} µs</code> | ` +
-    `New Priority: <code>${opt.fix.new_priority}</code> · CPU Runmask: <code>${opt.fix.cpu_runmask}</code> · APS Budget: <code>${opt.fix.aps_budget_pct}%</code></div>`;
+      const auditEl = document.getElementById("audit-trace-list");
+      if (aData.traces && aData.traces.length > 0) {
+        auditEl.innerHTML = aData.traces.slice(0, 5).map(t =>
+          `<li><code>${t.proposal_id}</code> (${t.profile}): ${t.before_us}µs → ${t.after_us}µs · ` +
+          `${t.approved ? "<strong style='color:var(--success);'>APPROVED</strong>" : "<span style='color:var(--amber);'>PENDING</span>"}</li>`
+        ).join("");
+      }
+    }
 
-  // Handle escalation: show red warning and hide Approve button if not sandbox verified
-  const approveBtn = document.getElementById("hitl-approve-btn");
-  if (opt.escalated || !opt.sandbox_verified) {
-    approveBtn.style.display = "none";
-    document.getElementById("ai-diag").innerHTML += 
-      `<div style="margin-top:12px;padding:10px;background:#2d1115;border:1px solid #da3633;border-radius:8px;color:#ff7b72;">` +
-      `⚠️ <strong>ESCALATED:</strong> ${opt.fix.diagnosis}` +
-      `</div>`;
-  } else {
-    approveBtn.style.display = "inline-block";
-  }
-
-  document.getElementById("hitl-card").style.display = "block";
-  await refreshObservability();
-}
-
-async function approveFix() {
-  if (!currentProposalId) return;
-  await fetch("/api/hitl/approve", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({proposal_id: currentProposalId})
-  });
-  document.getElementById("hitl-card").style.display = "none";
-  currentProposalId = null;
-  await refresh();
-}
-
-refresh();
-</script>
+    refreshTelemetry();
+  </script>
 </body>
 </html>
