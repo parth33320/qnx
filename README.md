@@ -10,7 +10,7 @@
 No target hardware or cloud API keys are required to test the full Detect → AI Evaluator-Optimizer → HITL Approval workflow:
 * **Windows (1-Click):** Right-click `start-local.ps1` → **Run with PowerShell** (or run `.\start-local.ps1`).
 * **macOS / Linux (1-Command):** Run `bash start-local.sh`.
-* **What happens automatically:** Installs lightweight Python dependencies, runs the `pytest` verification suite, and opens `http://127.0.0.1:8000`. Click **Deploy Buggy OTA Update** (or **Blind Random Stress Test**) → **AI Tune & Verify** → **Approve QNX Policy & Unlock Release**.
+* **What happens automatically:** Installs lightweight Python dependencies, runs the `pytest` verification suite, and opens `http://127.0.0.1:8000`. Click **Deploy Buggy OTA Update** (or select **Blind Stress Test (Randomized)** in the top menu) → **AI Tune & Verify** → **Approve QNX Policy & Unlock Release**.
 * *(Optional Live QNX 8.0 QEMU Mode)*: Set `QNX_HOST=127.0.0.1` and `QNX_PORT=2222` to stream real `ClockCycles()` and `tracelogger` measurements from QNX SDP 8.0 QEMU (see [`codelab/TUTORIAL.md`](codelab/TUTORIAL.md)).
 
 ### For Codegeist 2026 Judges (Atlassian Forge + Rovo + MCP)
@@ -18,7 +18,7 @@ No target hardware or cloud API keys are required to test the full Detect → AI
 2. **Trigger a Live QNX Regression into Jira:** Send a sample regression payload to your Forge webtrigger URL (or set `JIRA_WEBHOOK_URL` in QNX-Gate and click **Deploy Buggy OTA Update**):
    ```bash
    curl -X POST "<YOUR_FORGE_WEBTRIGGER_URL>" -H "Content-Type: application/json" \
-     -d '"'"'{"event":"QNX_SAFETY_REGRESSION","profile":"automotive","summary":"[QNX-Gate] Automotive SDV Deadline Missed: 49600us > 16000us","risk":"$650M Recall Exposure","metrics":{"safety_proc":"safety_cluster","deadline_us":16000,"max_latency_us":49600},"culprit":{"pid":204,"name":"driver_cam_ai","cpu_pct":95.4,"priority":24,"runmask":"0x01"}}'"'"'
+      -d '"'"'{"event":"QNX_SAFETY_REGRESSION","profile":"automotive","summary":"[QNX-Gate] Automotive SDV Deadline Missed: 23200us > 16000us","risk":"$650M Recall Exposure","metrics":{"safety_proc":"safety_cluster","deadline_us":16000,"max_latency_us":23200},"culprit":{"pid":204,"name":"driver_cam_ai","cpu_pct":95.4,"priority":24,"runmask":"0x01"}}'"'"'
    ```
 3. **Verify in Jira & Rovo:** Open the newly created Jira Bug issue, view the **QNX-Gate Real-Time Telemetry** panel, and open **Rovo Chat** → select **QNX-Gate Safety Engineer** → ask *"Analyze the QNX deadline regression on this Jira ticket"* and *"Approve the QNX scheduling fix"*.
 
@@ -46,14 +46,14 @@ Modern Software-Defined Vehicles (SDVs), medical devices, and industrial robots 
 
 Copy .env.example to .env if you want to connect live QNX 8.0 QEMU, Google Gemini 2.5 Flash, or Atlassian Forge (all optional; defaults to zero-hardware deterministic twin mode):
 
-`dotenv
+```dotenv
 DEMO_MODE=1
 QNX_HOST=127.0.0.1
 QNX_PORT=2222
 QNX_USER=root
 GEMINI_API_KEY=your_gemini_api_key_here
 JIRA_WEBHOOK_URL=https://atlassian-dev.net...
-`
+```
 
 ---
 
@@ -150,4 +150,5 @@ QNX-Gate strips application-specific names before AI analysis so the same trace-
 ## 📄 License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
 
