@@ -194,6 +194,22 @@
     .drawer-sec { margin-top: 22px; }
     .drawer-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted-foreground); margin-bottom: 8px; }
     ul.obs-list { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--muted-foreground); line-height: 1.6; }
+      .tip {
+      position: relative; display: inline-flex; align-items: center; justify-content: center;
+      width: 15px; height: 15px; border-radius: 50%; margin-left: 5px;
+      background: rgba(148, 163, 184, 0.22); color: var(--foreground);
+      font-family: system-ui, sans-serif; font-size: 10px; font-weight: 800; cursor: help;
+      vertical-align: middle;
+    }
+    .tip::after {
+      content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%;
+      transform: translateX(-50%); width: 230px; padding: 9px 11px; border-radius: 10px;
+      background: #0f172a; color: #f8fafc; border: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 500; line-height: 1.4; text-transform: none; letter-spacing: 0;
+      box-shadow: 0 12px 28px rgba(0,0,0,0.65); opacity: 0; pointer-events: none;
+      transition: opacity 0.18s ease; z-index: 30; text-align: left;
+    }
+    .tip:hover::after { opacity: 1; }
   </style>
 </head>
 <body>
@@ -203,12 +219,13 @@
   <nav>
     <div class="brand">🛡️ QNX-Gate <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 Live</span></div>
     <div class="nav-pills">
-      <select id="profile-select" onchange="refresh()">
+      <select id="profile-select" onchange="onProfileChange()">
         <option value="automotive">Automotive SDV (16,000 µs)</option>
         <option value="medical">ICU Ventilator (5,000 µs)</option>
         <option value="robotics">Robot E-Stop (2,000 µs)</option>
         <option value="aerospace">Avionics Flight Bus (4,000 µs)</option>
         <option value="energy">Smart Grid Breaker (3,000 µs)</option>
+        <option value="blind">🎲 Blind Stress Test (Randomized)</option>
       </select>
       <select id="theme-select" onchange="setTheme(this.value)">
         <option value="obsidian">Obsidian</option>
@@ -225,10 +242,10 @@
     <p class="hero-sub" id="risk-sub">Deterministic pre-deployment safety gatekeeper · $650M Recall Exposure</p>
 
     <div class="workflow-rail" id="workflow-rail">
-      <div id="step-1" class="step-node active">1. Baseline Probe</div>
-      <div id="step-2" class="step-node">2. Fault & Jira Alert</div>
-      <div id="step-3" class="step-node">3. AI Sandbox Verify</div>
-      <div id="step-4" class="step-node">4. HITL Unlock</div>
+      <div id="step-1" class="step-node active">1. Baseline Probe <span class="tip" data-tip="Measures live QNX 8.0 response time in microseconds before any software update is released.">?</span></div>
+      <div id="step-2" class="step-node">2. Fault & Jira Alert <span class="tip" data-tip="Blocks release if background apps delay safety tasks past the deadline and opens a Jira bug.">?</span></div>
+      <div id="step-3" class="step-node">3. AI Sandbox Verify <span class="tip" data-tip="Gemini 2.5 Flash proposes a safe QNX core-isolation fix and tests it in a sandbox first.">?</span></div>
+      <div id="step-4" class="step-node">4. HITL Unlock <span class="tip" data-tip="Requires a human engineer to review and approve the verified fix before unlocking release.">?</span></div>
     </div>
 
     <div class="stage-wrap">
@@ -238,10 +255,10 @@
         <div id="deadline-val" class="deadline-caption">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
 
         <div class="kpi-grid">
-          <div class="kpi-box"><span>Deadline Misses</span><div id="kpi-misses">0</div></div>
-          <div class="kpi-box"><span>Cycle Jitter</span><div id="kpi-jitter">-- µs</div></div>
-          <div class="kpi-box"><span>APS Headroom</span><div id="kpi-aps">82%</div></div>
-          <div class="kpi-box"><span>Prio Inversions</span><div id="kpi-inv">0</div></div>
+          <div class="kpi-box"><span>Deadline Misses <span class="tip" data-tip="How many times the safety loop finished late. Must be 0 to pass safety certification.">?</span></span><div id="kpi-misses">0</div></div>
+          <div class="kpi-box"><span>Cycle Jitter <span class="tip" data-tip="How much the loop start time wobbles between cycles. Lower jitter means steady timing.">?</span></span><div id="kpi-jitter">-- µs</div></div>
+          <div class="kpi-box"><span>APS Headroom <span class="tip" data-tip="Guaranteed CPU reserve left for critical safety tasks under heavy system load.">?</span></span><div id="kpi-aps">82%</div></div>
+          <div class="kpi-box"><span>Prio Inversions <span class="tip" data-tip="Count of times a lower-priority app blocked a high-priority safety task from running.">?</span></span><div id="kpi-inv">0</div></div>
         </div>
 
         <div class="twin-box">
@@ -255,11 +272,11 @@
         <div id="proc-list" class="proc-list"></div>
 
         <div class="cta-stack">
-          <div class="cta-row">
-            <button id="btn-inject-chaos" class="btn-danger" onclick="injectChaos()">⚡ Deploy Buggy OTA</button>
-            <button id="btn-blind-random" class="btn-ghost" onclick="runBlindRandom()">🎲 Blind Stress Test</button>
+          <div id="step1-actions">
+            <button id="btn-inject-chaos" class="btn-danger" style="width:100%;" onclick="injectChaos()">⚡ Deploy Buggy OTA <span class="tip" data-tip="Simulates a known buggy update on Core 0 and automatically creates a Jira ticket for Rovo triage.">?</span></button>
+            <button id="btn-blind-random" class="btn-danger" style="width:100%;display:none;" onclick="runBlindRandom()">🎲 Run Blind Stress Test <span class="tip" data-tip="Spawns 2-4 randomized, unnamed apps to prove the AI solves unseen bottlenecks without hardcoding.">?</span></button>
           </div>
-          <button id="btn-ai-optimize" class="btn-shine" onclick="runOptimize()">✨ AI Tune & Verify</button>
+          <button id="btn-ai-optimize" class="btn-shine" style="display:none;" onclick="runOptimize()">✨ AI Tune & Verify</button>
         </div>
       </section>
 
@@ -306,61 +323,6 @@
     let currentProfile = "automotive";
     let phase = 0;
 
-    const TWIN_LABELS = {
-      automotive: "ADAS Collision Brake Loop (16 ms)",
-      medical: "ICU Ventilator PEEP Pressure Waveform (5 ms)",
-      robotics: "6-Axis Arm Torque E-Stop Guard (2 ms)",
-      aerospace: "ARINC-429 Fly-By-Wire Control Loop (4 ms)",
-      energy: "Substation Synchrophasor Trip Relay (3 ms)"
-    };
-
-    function setWorkflowStep(stepNum, isFault = false) {
-      for (let i = 1; i <= 4; i++) {
-        const el = document.getElementById(`step-${i}`);
-        el.className = "step-node";
-        if (i < stepNum) el.classList.add("done");
-        else if (i === stepNum) el.classList.add(isFault ? "fault" : "active");
-      }
-    }
-
-    function setTheme(t) {
-      document.documentElement.setAttribute("data-theme", t);
-      localStorage.setItem("qnx-console-theme", t);
-    }
-    const saved = localStorage.getItem("qnx-console-theme");
-    if (saved) { setTheme(saved); document.getElementById("theme-select").value = saved; }
-
-    function toggleDrawer(open) {
-      document.getElementById("drawer-bg").style.display = open ? "block" : "none";
-      document.getElementById("obs-drawer").classList.toggle("open", open);
-    }
-
-    function flipBack() {
-      document.getElementById("hitl-card").style.display = "none";
-      document.getElementById("gate-card").style.display = "block";
-    }
-
-    function animateTwin() {
-      const canvas = document.getElementById("twin-canvas");
-      if (canvas) {
-        const ctx = canvas.getContext("2d");
-        const w = canvas.width, h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
-        ctx.strokeStyle = isBlocked ? "#ff6b6b" : "#34d399";
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        for (let x = 0; x < w; x += 4) {
-          const jitter = isBlocked ? (Math.sin(x * 0.35 + phase * 3) * 18 + (Math.random() - 0.5) * 14) : Math.sin(x * 0.04 + phase) * 14;
-          const y = h / 2 + jitter;
-          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-        phase += isBlocked ? 0.25 : 0.08;
-      }
-      requestAnimationFrame(animateTwin);
-    }
-    animateTwin();
-
     async function refreshObservability() {
       const [lRes, aRes] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
       const lData = await lRes.json();
@@ -390,17 +352,12 @@
       document.getElementById("qnx-badge").textContent = data.qnx_live ? "● QNX 8.0 QEMU Live" : "● QNX 8.0 Twin";
       document.getElementById("lat-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
       document.getElementById("deadline-val").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})`;
-      document.getElementById("risk-sub").textContent = `${data.label || "Safety-Critical RTOS"} · ${data.recall_risk_usd || ""}`;
+      document.getElementById("risk-sub").textContent = `${data.label || "Safety-Critical RTOS"} · ${data.recall_risk_usd || ""}`; document.getElementById("step1-actions").style.display = isBlocked ? "none" : "grid"; document.getElementById("btn-ai-optimize").style.display = isBlocked ? "block" : "none";
 
       document.getElementById("kpi-misses").textContent = data.misses ?? (isBlocked ? 14 : 0);
       document.getElementById("kpi-jitter").textContent = `${Number(data.jitter_us ?? Math.round(data.max_latency_us * 0.2)).toLocaleString()} µs`;
       document.getElementById("kpi-aps").textContent = `${data.aps_headroom_pct ?? (isBlocked ? 18 : 82)}%`;
       document.getElementById("kpi-inv").textContent = data.inversion_events ?? (isBlocked ? 2 : 0);
-
-      document.getElementById("twin-title").textContent = TWIN_LABELS[currentProfile] || "Real-Time Control Loop";
-      const twinFps = document.getElementById("twin-fps");
-      twinFps.textContent = isBlocked ? "DEADLINE JITTER SPIKE" : "DETERMINISTIC LOCK";
-      twinFps.style.color = isBlocked ? "#ff8a80" : "var(--success)";
 
       const listEl = document.getElementById("proc-list");
       listEl.innerHTML = (data.contenders || []).map(c => `
@@ -411,8 +368,18 @@
       `).join("");
     }
 
+    function activeApiProfile() {
+      const val = document.getElementById("profile-select").value;
+      return val === "blind" ? "automotive" : val;
+    }
+
+    function onProfileChange() {
+      flipBack();
+      refresh();
+    }
+
     async function refresh() {
-      const profile = document.getElementById("profile-select").value;
+      const profile = activeApiProfile();
       const res = await fetch(`/api/telemetry?profile=${encodeURIComponent(profile)}`);
       const d = await res.json();
       renderReport(d);
@@ -421,7 +388,7 @@
     }
 
     async function injectChaos() {
-      const profile = document.getElementById("profile-select").value;
+      const profile = activeApiProfile();
       flipBack();
       const res = await fetch("/api/chaos/inject", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -433,7 +400,7 @@
     }
 
     async function runBlindRandom() {
-      const profile = document.getElementById("profile-select").value;
+      const profile = activeApiProfile();
       flipBack();
       const res = await fetch("/api/chaos/blind-random", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -450,7 +417,7 @@
       btn.disabled = true; btn.textContent = "⏳ Gemini 2.5 Flash Reasoning…";
       setWorkflowStep(3, false);
       try {
-        const profile = document.getElementById("profile-select").value;
+        const profile = activeApiProfile();
         const res = await fetch("/api/optimize", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ profile, ai_mode: "hybrid" })
@@ -498,3 +465,6 @@
   </script>
 </body>
 </html>
+
+
+

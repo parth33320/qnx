@@ -53,7 +53,7 @@ def test_ui_workflow_rail_digital_twin_and_env_example():
         'id="workflow-rail"',
         'id="step-1"',
         'id="step-4"',
-        'id="twin-canvas"',
+        
         'id="kpi-misses"',
         'id="kpi-jitter"',
         'id="kpi-aps"',
@@ -104,3 +104,4 @@ def test_e2e_browser_workflow_rail_digital_twin_and_n_processes(tmp_path):
     finally:
         proc.terminate()
         proc.wait(timeout=5)
+

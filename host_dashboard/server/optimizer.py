@@ -136,15 +136,17 @@ def _sanitize_single_policy(
     runmask = str(raw_item.get("cpu_runmask", default_runmask))
     if not re.match(r"^0x[0-9a-fA-F]{1,4}$", runmask):
         runmask = default_runmask
+    strategy = str(raw_item.get("strategy") or ("SMP Core Isolation + APS Cap" if runmask != "0x01" else "Priority Inheritance + APS Cap"))
     diagnosis = str(
         raw_item.get("diagnosis")
-        or f"Process PID {pid} isolated via runmask {runmask}, priority {prio}, APS CPU budget {budget}%."
+        or f"[{strategy}] PID {pid}: runmask {runmask}, priority {prio}, APS CPU budget {budget}%."
     )
     return {
         "target_pid": pid,
         "new_priority": prio,
         "cpu_runmask": runmask,
         "aps_budget_pct": budget,
+        "strategy": strategy,
         "diagnosis": diagnosis,
     }
 
@@ -372,4 +374,5 @@ async def generate_ai_fix(telemetry: Dict[str, Any], ai_mode: str = "hybrid") ->
     out["sandbox_verified"] = loop_res["sandbox_verified"]
     out["escalated"] = loop_res["escalated"]
     return out
+
 
