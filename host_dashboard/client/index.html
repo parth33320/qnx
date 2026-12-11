@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QNX-Gate — Deterministic RTOS Release Gate</title>
-  <link rel="preconnect" href="https://googleapis.com">
-  <link rel="preconnect" href="https://gstatic.com" crossorigin>
-  <link href="https://googleapis.com" rel="stylesheet">
   <style>
     :root, [data-theme="obsidian"] {
       --background: oklch(0.14 0.015 245);
@@ -14,251 +11,273 @@
       --card: oklch(0.19 0.02 245);
       --primary: oklch(0.78 0.15 205);
       --primary-foreground: oklch(0.14 0.02 245);
-      --secondary: oklch(0.24 0.025 245);
       --muted-foreground: oklch(0.72 0.02 240);
       --destructive: oklch(0.62 0.22 25);
       --success: oklch(0.74 0.17 155);
       --amber: oklch(0.80 0.16 75);
-      --border: oklch(0.78 0.15 205 / 24%);
+      --border: oklch(0.78 0.15 205 / 26%);
       --paper: oklch(0.97 0.01 235);
-      --paper-ink: oklch(0.18 0.02 245);
-      --scene: radial-gradient(ellipse at 50% 20%, oklch(0.24 0.05 220), oklch(0.10 0.015 245) 78%);
+      --paper-ink: oklch(0.17 0.02 245);
+      --scene: radial-gradient(ellipse at 50% 25%, oklch(0.26 0.06 215), oklch(0.09 0.015 245) 75%);
     }
     [data-theme="cobalt"] {
       --background: oklch(0.13 0.03 260);
       --card: oklch(0.18 0.04 260);
       --primary: oklch(0.75 0.16 250);
       --primary-foreground: oklch(0.98 0 0);
-      --secondary: oklch(0.23 0.045 260);
       --muted-foreground: oklch(0.72 0.03 255);
       --border: oklch(0.75 0.16 250 / 28%);
       --paper: oklch(0.96 0.015 250);
       --paper-ink: oklch(0.16 0.03 260);
-      --scene: radial-gradient(ellipse at 50% 20%, oklch(0.26 0.08 255), oklch(0.09 0.02 260) 78%);
+      --scene: radial-gradient(ellipse at 50% 25%, oklch(0.28 0.09 255), oklch(0.08 0.02 260) 75%);
     }
     [data-theme="daylight"] {
-      --background: oklch(0.95 0.01 240);
+      --background: oklch(0.94 0.01 240);
       --foreground: oklch(0.18 0.02 245);
       --card: oklch(0.99 0.005 240);
-      --primary: oklch(0.52 0.17 225);
+      --primary: oklch(0.50 0.17 225);
       --primary-foreground: oklch(0.99 0 0);
-      --secondary: oklch(0.91 0.015 240);
       --muted-foreground: oklch(0.45 0.02 245);
       --border: oklch(0.25 0.03 245 / 16%);
       --paper: oklch(0.99 0.005 240);
       --paper-ink: oklch(0.18 0.02 245);
-      --scene: radial-gradient(ellipse at 50% 15%, oklch(0.99 0.01 220), oklch(0.91 0.015 240) 80%);
+      --scene: radial-gradient(ellipse at 50% 20%, oklch(0.99 0.01 220), oklch(0.89 0.015 240) 80%);
     }
 
     * { box-sizing: border-box; border-color: var(--border); }
     body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--scene);
-      background-color: var(--background);
-      color: var(--foreground);
-      font-family: "Inter", system-ui, sans-serif;
-      overflow-x: hidden;
+      margin: 0; min-height: 100vh;
+      background: var(--scene); background-color: var(--background); color: var(--foreground);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      display: flex; flex-direction: column; overflow-x: hidden;
     }
 
-    /* Tandem-inspired Cinematic Lighting & Tension Layers */
+    /* Tandem Cinematic Ambient Layers */
     .cine-layer { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-    .cine-spot { background: radial-gradient(ellipse 60% 42% at 50% 22%, color-mix(in oklab, var(--primary) 15%, transparent), transparent 72%); }
-    .cine-vignette { background: radial-gradient(ellipse 88% 78% at 50% 45%, transparent 58%, color-mix(in oklab, var(--background) 82%, black) 100%); transition: all 0.5s ease; }
-    .cine-tension { animation: tension 1.2s ease-in-out infinite; background: radial-gradient(ellipse 75% 65% at 50% 45%, transparent 38%, color-mix(in oklab, var(--destructive) 42%, black) 100%); }
-    .cine-grid {
-      opacity: 0.045;
-      background-image: linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px);
-      background-size: 36px 36px;
+    .cine-spot { background: radial-gradient(ellipse 52% 42% at 50% 42%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 72%); }
+    .cine-vignette { background: radial-gradient(ellipse 85% 75% at 50% 48%, transparent 52%, color-mix(in oklab, var(--background) 85%, black) 100%); transition: all 0.5s ease; }
+    .cine-tension { animation: tension 1.1s ease-in-out infinite; background: radial-gradient(ellipse 70% 60% at 50% 48%, transparent 34%, color-mix(in oklab, var(--destructive) 45%, black) 100%); }
+    .cine-grain {
+      opacity: 0.05; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
     }
     @keyframes tension { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
 
-    .container { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 28px 24px 64px; }
-    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
-    .brand-eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.28em; color: var(--primary); margin: 0 0 6px; }
+    /* Minimal Floating Top Bar (like Tandem SiteNav) */
+    nav {
+      position: relative; z-index: 10;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 18px 28px; max-width: 1120px; width: 100%; margin: 0 auto;
+    }
+    .brand { font-weight: 800; font-size: 19px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .nav-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    select, .pill-btn {
+      background: color-mix(in oklab, var(--card) 72%, transparent); backdrop-filter: blur(14px);
+      color: var(--foreground); border: 1px solid var(--border); border-radius: 999px;
+      padding: 7px 14px; font-family: inherit; font-size: 12.5px; font-weight: 600; outline: none; cursor: pointer;
+    }
+    .pill-live { color: var(--success); border-color: color-mix(in oklab, var(--success) 45%, transparent); cursor: default; }
+
+    /* Centered Hero Stage (Tandem Index & PageCard Aesthetic) */
+    main {
+      position: relative; z-index: 5; flex: 1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 12px 20px 44px; text-align: center;
+    }
+    .eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.42em; color: var(--muted-foreground); margin: 0 0 8px; }
     .hero-title {
-      margin: 0;
-      font-family: "Space Grotesk", system-ui, sans-serif;
-      font-size: clamp(2rem, 3.6vw, 2.85rem);
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      line-height: 1.08;
+      margin: 0; font-size: clamp(2.5rem, 5.5vw, 4rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.04;
+      background: linear-gradient(180deg, var(--foreground), color-mix(in oklab, var(--primary) 70%, var(--foreground)));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
     }
+    .hero-sub { margin: 10px auto 28px; max-width: 520px; font-size: 14.5px; color: var(--muted-foreground); line-height: 1.5; }
 
-    .controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-    select, .pill {
-      background: color-mix(in oklab, var(--card) 82%, transparent);
-      backdrop-filter: blur(12px);
-      color: var(--foreground);
+    /* Single Focal Table Card (with Tandem Page-Flip Reveal) */
+    .stage-wrap { width: 100%; max-width: 580px; perspective: 1600px; }
+    .focal-card {
+      background: color-mix(in oklab, var(--card) 76%, transparent);
+      backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 8px 16px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      outline: none;
+      border-radius: 30px;
+      padding: 32px 28px;
+      box-shadow: 0 34px 70px -24px rgba(0,0,0,0.72), inset 0 1px 0 rgba(255,255,255,0.08);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+      transform-origin: left center;
     }
-    .pill-live { color: var(--success); border-color: color-mix(in oklab, var(--success) 45%, transparent); }
-
-    .grid-main { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 22px; }
-    .glass-card {
-      background: color-mix(in oklab, var(--card) 78%, transparent);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 24px;
-      box-shadow: 0 22px 48px -20px rgba(0,0,0,0.55);
+    .paper-sheet {
+      background: radial-gradient(ellipse at 25% 15%, color-mix(in oklab, var(--paper) 100%, white 20%), transparent 65%), var(--paper);
+      color: var(--paper-ink);
+      border: 2px solid var(--primary);
+      border-radius: 30px;
+      padding: 30px 28px;
+      text-align: left;
+      box-shadow: 0 34px 70px -20px rgba(0,0,0,0.78);
+      animation: pageTurn 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+      transform-origin: left center;
     }
-    .card-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted-foreground); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+    @keyframes pageTurn {
+      from { opacity: 0; transform: rotateY(-28deg) skewY(-1.5deg) scale(0.97); }
+      to { opacity: 1; transform: rotateY(0deg) skewY(0deg) scale(1); }
+    }
 
-    .status-banner {
-      display: inline-flex; align-items: center; gap: 10px;
-      padding: 9px 16px; border-radius: 999px; font-weight: 800; font-size: 13px; letter-spacing: 0.06em;
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 16px; border-radius: 999px; font-weight: 800; font-size: 12px; letter-spacing: 0.08em;
     }
     .status-ok { background: color-mix(in oklab, var(--success) 18%, transparent); color: var(--success); border: 1px solid color-mix(in oklab, var(--success) 50%, transparent); }
-    .status-blocked { background: color-mix(in oklab, var(--destructive) 22%, transparent); color: #ff8a80; border: 1px solid color-mix(in oklab, var(--destructive) 65%, transparent); animation: pulse-red 1.6s infinite; }
-    @keyframes pulse-red { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); } 50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } }
+    .status-blocked { background: color-mix(in oklab, var(--destructive) 22%, transparent); color: #ff8a80; border: 1px solid color-mix(in oklab, var(--destructive) 65%, transparent); animation: pulse-red 1.5s infinite; }
+    @keyframes pulse-red { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); } 50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); } }
 
-    .metric-hero { font-family: "JetBrains Mono", monospace; font-size: clamp(2.4rem, 4.5vw, 3.4rem); font-weight: 700; margin: 14px 0 6px; letter-spacing: -0.02em; }
-    .metric-sub { font-size: 13px; color: var(--muted-foreground); }
+    .latency-big { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: clamp(3rem, 6vw, 4.2rem); font-weight: 800; margin: 14px 0 4px; letter-spacing: -0.03em; }
+    .deadline-caption { font-size: 13px; color: var(--muted-foreground); }
 
-    .bar-track { height: 10px; background: rgba(128,128,128,0.22); border-radius: 999px; overflow: hidden; margin: 16px 0 8px; border: 1px solid var(--border); }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease; }
+    .gauge-track { height: 8px; background: rgba(128,128,128,0.22); border-radius: 999px; overflow: hidden; margin: 18px auto 14px; max-width: 420px; }
+    .gauge-fill { height: 100%; border-radius: 999px; transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease; }
 
-    /* Action Buttons with Tandem Shine */
-    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .proc-strip {
+      display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+      background: rgba(0,0,0,0.22); border: 1px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted-foreground);
+      margin-bottom: 22px;
+    }
+
+    /* Tandem Shine CTA Buttons */
+    .cta-stack { display: flex; flex-direction: column; gap: 10px; }
+    .cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     button {
-      cursor: pointer; border: none; border-radius: 12px; padding: 12px 18px;
-      font-family: inherit; font-size: 13.5px; font-weight: 700; transition: transform 0.15s ease, filter 0.2s ease;
+      cursor: pointer; border: none; border-radius: 16px; padding: 15px 18px;
+      font-family: inherit; font-size: 14.5px; font-weight: 800; transition: transform 0.15s ease, filter 0.2s ease;
     }
     button:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
     button:active:not(:disabled) { transform: scale(0.98); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .btn-primary {
+    .btn-shine {
       position: relative; overflow: hidden;
       background: var(--primary); color: var(--primary-foreground);
-      box-shadow: 0 10px 26px -10px var(--primary);
+      box-shadow: 0 12px 30px -12px var(--primary);
     }
-    .btn-primary::after {
+    .btn-shine::after {
       content: ""; position: absolute; inset: 0;
-      background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.38) 50%, transparent 65%);
+      background: linear-gradient(110deg, transparent 35%, rgba(255,255,255,0.4) 50%, transparent 65%);
       transform: translateX(-120%); animation: shine 4.5s ease-in-out infinite;
     }
     @keyframes shine { 0%, 65% { transform: translateX(-120%); } 88%, 100% { transform: translateX(120%); } }
-
     .btn-danger { background: color-mix(in oklab, var(--destructive) 88%, black); color: #fff; }
-    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-ghost { background: transparent; color: var(--primary); border: 1px solid var(--border); }
 
-    /* Crisp Engineering Spec Card with Tandem 3D Deal Reveal */
-    .policy-card {
-      margin-top: 24px;
-      background: var(--paper);
-      color: var(--paper-ink);
-      border-radius: 22px;
-      padding: 26px;
-      border: 2px solid var(--primary);
-      box-shadow: 0 28px 56px -20px rgba(0,0,0,0.65);
-      animation: cardDeal 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    /* Spec Chips Inside Paper Sheet */
+    .spec-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0; }
+    .spec-chip { background: rgba(15,23,42,0.05); border: 1px solid rgba(15,23,42,0.12); border-radius: 12px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 13px; font-weight: 800; }
+    .spec-chip span { display: block; font-family: system-ui, sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.6; margin-bottom: 2px; }
+    .attempt-line { font-family: ui-monospace, monospace; font-size: 12px; padding: 8px 11px; border-radius: 10px; background: rgba(15,23,42,0.05); margin-top: 6px; }
+
+    /* Slide-Over Drawer for Audit & Skill Memory (like Tandem SettingsSheet) */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); z-index: 40; display: none; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 92vw);
+      background: var(--card); border-left: 1px solid var(--border);
+      padding: 26px 22px; z-index: 50; overflow-y: auto;
+      transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    @keyframes cardDeal { from { opacity: 0; transform: perspective(1200px) rotateX(-12deg) translateY(18px); } to { opacity: 1; transform: none; } }
-
-    .policy-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; border-bottom: 1px solid rgba(15, 23, 42, 0.14); padding-bottom: 12px; margin-bottom: 14px; }
-    .policy-title { font-family: "Space Grotesk", sans-serif; font-size: 21px; font-weight: 700; margin: 0; }
-    .source-badge { background: rgba(14, 165, 233, 0.14); color: #0369a1; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-    .spec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
-    .spec-box { background: rgba(15, 23, 42, 0.04); border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 12px; padding: 10px 12px; font-family: "JetBrains Mono", monospace; font-size: 13.5px; font-weight: 700; }
-    .spec-box span { display: block; font-family: "Inter", sans-serif; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.14em; opacity: 0.65; margin-bottom: 3px; }
-    .attempt-row { font-family: "JetBrains Mono", monospace; font-size: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(15, 23, 42, 0.05); margin-top: 6px; }
-
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
-    th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted-foreground); padding: 8px 6px; border-bottom: 1px solid var(--border); }
-    td { padding: 10px 6px; border-bottom: 1px solid rgba(128,128,128,0.12); font-family: "JetBrains Mono", monospace; }
+    .drawer.open { transform: translateX(0); }
+    .drawer h3 { margin: 0 0 6px; font-size: 20px; }
+    .drawer-sec { margin-top: 22px; }
+    .drawer-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted-foreground); margin-bottom: 8px; }
+    ul.obs-list { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--muted-foreground); line-height: 1.6; }
   </style>
 </head>
 <body>
-  <div class="cine-layer cine-grid"></div>
   <div class="cine-layer cine-spot"></div>
   <div id="vignette" class="cine-layer cine-vignette"></div>
+  <div class="cine-layer cine-grain"></div>
 
-  <div class="container">
-    <header class="topbar">
-      <div>
-        <p class="brand-eyebrow">QNX 8.0 Microkernel × Gemini 2.5 Flash × Atlassian Rovo</p>
-        <h1 class="hero-title">QNX-Gate Control Plane</h1>
-      </div>
-      <div class="controls-bar">
-        <span id="qnx-badge" class="pill pill-live">● QNX 8.0 QEMU Live</span>
-        <select id="profile-select" onchange="refreshTelemetry()">
-          <option value="automotive">Automotive SDV Cockpit & ADAS (16,000 µs)</option>
-          <option value="medical">ICU Ventilator Control Loop (5,000 µs)</option>
-          <option value="robotics">Factory Robot Collision Stop (2,000 µs)</option>
-          <option value="aerospace">Avionics Flight Control Bus (4,000 µs)</option>
-          <option value="energy">Smart Grid Substation Breaker (3,000 µs)</option>
-        </select>
-        <select id="theme-select" onchange="setTheme(this.value)" title="Console Theme">
-          <option value="obsidian">Obsidian Telemetry</option>
-          <option value="cobalt">Avionics Cobalt</option>
-          <option value="daylight">Daylight Lab</option>
-        </select>
-      </div>
-    </header>
+  <nav>
+    <div class="brand">🛡️ QNX-Gate <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 Live</span></div>
+    <div class="nav-pills">
+      <select id="profile-select" onchange="refresh()">
+        <option value="automotive">Automotive SDV (16,000 µs)</option>
+        <option value="medical">ICU Ventilator (5,000 µs)</option>
+        <option value="robotics">Robot E-Stop (2,000 µs)</option>
+        <option value="aerospace">Avionics Flight Bus (4,000 µs)</option>
+        <option value="energy">Smart Grid Breaker (3,000 µs)</option>
+      </select>
+      <select id="theme-select" onchange="setTheme(this.value)">
+        <option value="obsidian">Obsidian</option>
+        <option value="cobalt">Cobalt</option>
+        <option value="daylight">Daylight</option>
+      </select>
+      <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 Audit & Memory</button>
+    </div>
+  </nav>
 
-    <div class="grid-main">
-      <section class="glass-card">
-        <div class="card-label">
-          <span>Deterministic Release Gate</span>
-          <span id="risk-pill" style="color: var(--amber); font-weight: 700;">$650M Recall Exposure</span>
+  <main>
+    <p class="eyebrow">QNX 8.0 Microkernel × Gemini 2.5 Flash × Rovo</p>
+    <h1 class="hero-title">QNX-Gate</h1>
+    <p class="hero-sub" id="risk-sub">Deterministic pre-deployment safety gatekeeper · $650M Recall Exposure</p>
+
+    <div class="stage-wrap">
+      <!-- Front Face: Live QNX Release Gate -->
+      <section id="gate-card" class="focal-card">
+        <div id="gate-badge" class="status-pill status-ok">✓ SAFE TO DEPLOY</div>
+        <div id="lat-val" class="latency-big">-- µs</div>
+        <div id="deadline-val" class="deadline-caption">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
+
+        <div class="gauge-track"><div id="lat-bar" class="gauge-fill" style="width: 16%; background: var(--success);"></div></div>
+
+        <div class="proc-strip">
+          <span id="contender-name">driver_cam_ai (PID 204)</span>
+          <span>·</span>
+          <span id="contender-meta">CPU 12% · Prio 10 · 0x03</span>
         </div>
-        <div id="status-pill" class="status-banner status-ok">✓ SAFE TO DEPLOY</div>
-        <div id="latency-val" class="metric-hero">-- µs</div>
-        <div id="deadline-sub" class="metric-sub">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
-        <div class="bar-track"><div id="latency-bar" class="bar-fill" style="width: 15%; background: var(--success);"></div></div>
 
-        <div class="btn-row">
-          <button id="btn-inject-chaos" class="btn-danger" onclick="injectChaos()">⚡ Deploy Buggy OTA Update</button>
-          <button id="btn-blind-random" class="btn-outline" onclick="injectBlindStress()">🎲 Blind Random Stress Test</button>
-          <button id="tune-btn" class="btn-primary" onclick="runAiTune()">✨ AI Tune & Verify</button>
+        <div class="cta-stack">
+          <div class="cta-row">
+            <button id="btn-inject-chaos" class="btn-danger" onclick="injectChaos()">⚡ Deploy Buggy OTA</button>
+            <button id="btn-blind-random" class="btn-ghost" onclick="runBlindRandom()">🎲 Blind Stress Test</button>
+          </div>
+          <button id="btn-ai-optimize" class="btn-shine" onclick="runOptimize()">✨ AI Tune & Verify</button>
         </div>
       </section>
 
-      <section class="glass-card">
-        <div class="card-label"><span>QNX Kernel Process Table (pidin)</span><span>SMP 2-Core</span></div>
-        <table>
-          <thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Prio</th><th>Mask</th></tr></thead>
-          <tbody id="contenders-body"></tbody>
-        </table>
+      <!-- Flipped Page Face: Proposed QNX Kernel Policy (Tandem PageCard Reveal) -->
+      <section id="hitl-card" class="paper-sheet" style="display: none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+          <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.16em;opacity:0.65;">⏸ Human-in-the-Loop Gate</span>
+          <span id="ai-source" style="background:rgba(14,165,233,0.14);color:#0369a1;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;">☁️ Gemini 2.5 Flash</span>
+        </div>
+        <h2 style="margin:0 0 10px;font-size:21px;font-weight:800;">Proposed QNX Kernel Policy</h2>
+        <p id="ai-diag" style="margin:0 0 12px;font-size:13.5px;line-height:1.55;opacity:0.88;"></p>
+        <div id="spec-grid" class="spec-row"></div>
+        <div id="ai-diff"></div>
+        <div class="cta-row" style="margin-top:18px;">
+          <button type="button" style="background:rgba(15,23,42,0.08);color:var(--paper-ink);" onclick="flipBack()">← Back to Telemetry</button>
+          <button id="hitl-approve-btn" class="btn-shine" style="background:#15803d;color:#fff;" onclick="approveFix()">✓ Approve & Unlock</button>
+        </div>
       </section>
     </div>
+  </main>
 
-    <div class="grid-main">
-      <section class="glass-card">
-        <div class="card-label"><span>Continual Learning Rules (Skill Memory)</span></div>
-        <ul id="learned-rules-list" style="margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted-foreground); line-height: 1.55;">
-          <li>No failure rules recorded yet. Run AI Tune & Verify to generate rules.</li>
-        </ul>
-      </section>
-      <section class="glass-card">
-        <div class="card-label"><span>Persistent Audit Trail (SQLite)</span></div>
-        <ul id="audit-trace-list" style="margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted-foreground); line-height: 1.55;">
-          <li>No proposals audited yet.</li>
-        </ul>
-      </section>
+  <!-- Slide-Over Observability Drawer -->
+  <div id="drawer-bg" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+  <aside id="obs-drawer" class="drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <h3>Observability & Memory</h3>
+      <button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button>
     </div>
-
-    <section id="proposal-card" class="policy-card" style="display: none;">
-      <div class="policy-header">
-        <h2 class="policy-title">Proposed QNX Kernel Scheduling Policy</h2>
-        <span id="ai-source-badge" class="source-badge">☁️ Cloud AI (gemini-2.5-flash)</span>
-      </div>
-      <p id="ai-diagnosis" style="margin: 0 0 14px; line-height: 1.55; font-size: 14.5px;"></p>
-      <div id="spec-grid" class="spec-grid"></div>
-      <div id="attempts-list"></div>
-      <div class="btn-row">
-        <button id="hitl-approve-btn" class="btn-primary" style="background: #15803d; color: #fff;" onclick="approvePolicy()">✓ Approve QNX Policy & Unlock Release</button>
-      </div>
-    </section>
-  </div>
+    <div class="drawer-sec">
+      <div class="drawer-label">🧠 Continual Learning Rules (Skill Memory)</div>
+      <ul id="learned-rules-list" class="obs-list">
+        <li>No failure rules recorded yet. Run AI Tune & Verify to generate rules.</li>
+      </ul>
+    </div>
+    <div class="drawer-sec">
+      <div class="drawer-label">📋 Persistent Audit Trail (SQLite)</div>
+      <ul id="audit-trace-list" class="obs-list">
+        <li>No proposals audited yet.</li>
+      </ul>
+    </div>
+  </aside>
 
   <script>
     let currentProposalId = null;
@@ -270,36 +289,59 @@
     const saved = localStorage.getItem("qnx-console-theme");
     if (saved) { setTheme(saved); document.getElementById("theme-select").value = saved; }
 
+    function toggleDrawer(open) {
+      document.getElementById("drawer-bg").style.display = open ? "block" : "none";
+      document.getElementById("obs-drawer").classList.toggle("open", open);
+    }
+
+    function flipBack() {
+      document.getElementById("hitl-card").style.display = "none";
+      document.getElementById("gate-card").style.display = "block";
+    }
+
+    async function refreshObservability() {
+      const [lRes, aRes] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
+      const lData = await lRes.json();
+      const aData = await aRes.json();
+      const rulesEl = document.getElementById("learned-rules-list");
+      if (lData.lessons && lData.lessons.length > 0) {
+        rulesEl.innerHTML = lData.lessons.map(rule => `<li>${rule}</li>`).join("");
+      }
+      const auditEl = document.getElementById("audit-trace-list");
+      if (aData.traces && aData.traces.length > 0) {
+        auditEl.innerHTML = aData.traces.slice(0, 8).map(t =>
+          `<li><code>${t.proposal_id}</code> (${t.profile}): ${t.before_us}µs → ${t.after_us}µs · ` +
+          `${t.approved ? "<strong style='color:var(--success);'>APPROVED</strong>" : "<span style='color:var(--amber);'>PENDING</span>"}</li>`
+        ).join("");
+      }
+    }
+
     function renderReport(data) {
       const blocked = data.violation || data.status === "BLOCKED";
-      const pill = document.getElementById("status-pill");
+      const badge = document.getElementById("gate-badge");
       const vig = document.getElementById("vignette");
-      pill.className = "status-banner " + (blocked ? "status-blocked" : "status-ok");
-      pill.textContent = blocked ? "⛔ OTA BLOCKED — DEADLINE BREACH" : "✓ SAFE TO DEPLOY";
+      badge.className = "status-pill " + (blocked ? "status-blocked" : "status-ok");
+      badge.textContent = blocked ? "⛔ OTA BLOCKED — DEADLINE BREACH" : "✓ SAFE TO DEPLOY";
       vig.className = "cine-layer cine-vignette" + (blocked ? " cine-tension" : "");
 
-      document.getElementById("latency-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
-      document.getElementById("deadline-sub").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})`;
-      document.getElementById("risk-pill").textContent = data.recall_risk_usd || "";
+      document.getElementById("qnx-badge").textContent = data.qnx_live ? "● QNX 8.0 QEMU Live" : "● QNX 8.0 Twin";
+      document.getElementById("lat-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
+      document.getElementById("deadline-val").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})`;
+      document.getElementById("risk-sub").textContent = `${data.label || "Safety-Critical RTOS"} · ${data.recall_risk_usd || ""}`;
 
       const pct = Math.min(100, Math.round((data.max_latency_us / Math.max(1, data.deadline_us)) * 75));
-      const bar = document.getElementById("latency-bar");
+      const bar = document.getElementById("lat-bar");
       bar.style.width = pct + "%";
       bar.style.background = blocked ? "var(--destructive)" : "var(--success)";
 
-      const tbody = document.getElementById("contenders-body");
-      tbody.innerHTML = (data.contenders || []).map(c => `
-        <tr>
-          <td style="font-weight:700;">${c.name}</td>
-          <td>${c.pid}</td>
-          <td>${c.cpu_pct}%</td>
-          <td>${c.priority}</td>
-          <td>${c.runmask}</td>
-        </tr>
-      `).join("");
+      const c = (data.contenders || [])[0];
+      if (c) {
+        document.getElementById("contender-name").textContent = `${c.name} (PID ${c.pid})`;
+        document.getElementById("contender-meta").textContent = `CPU ${c.cpu_pct}% · Prio ${c.priority} · ${c.runmask}`;
+      }
     }
 
-    async function refreshTelemetry() {
+    async function refresh() {
       const profile = document.getElementById("profile-select").value;
       const res = await fetch(`/api/telemetry?profile=${encodeURIComponent(profile)}`);
       renderReport(await res.json());
@@ -308,24 +350,30 @@
 
     async function injectChaos() {
       const profile = document.getElementById("profile-select").value;
+      flipBack();
       const res = await fetch("/api/chaos/inject", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile })
+        body: JSON.stringify({ profile, mode: "cpu_starvation" })
       });
       renderReport(await res.json());
+      await refreshObservability();
     }
 
-    async function injectBlindStress() {
+    async function runBlindRandom() {
       const profile = document.getElementById("profile-select").value;
+      flipBack();
       const res = await fetch("/api/chaos/blind-random", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile })
+        body: JSON.stringify({ profile, mode: "blind_random" })
       });
-      renderReport(await res.json());
+      const d = await res.json();
+      renderReport(d);
+      document.getElementById("contender-name").textContent = `${d.contenders[0].name} (PID ${d.contenders[0].pid}) · ${d.blind_test_id}`;
+      await refreshObservability();
     }
 
-    async function runAiTune() {
-      const btn = document.getElementById("tune-btn");
+    async function runOptimize() {
+      const btn = document.getElementById("btn-ai-optimize");
       btn.disabled = true; btn.textContent = "⏳ Gemini 2.5 Flash Reasoning…";
       try {
         const profile = document.getElementById("profile-select").value;
@@ -333,59 +381,43 @@
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ profile, ai_mode: "hybrid" })
         });
-        const data = await res.json();
-        currentProposalId = data.proposal_id;
-        const card = document.getElementById("proposal-card");
-        card.style.display = "block";
-        document.getElementById("ai-source-badge").textContent = data.fix.source || "☁️ Cloud AI";
-        document.getElementById("ai-diagnosis").textContent = data.fix.diagnosis;
+        const opt = await res.json();
+        currentProposalId = opt.proposal_id;
+        document.getElementById("ai-source").textContent = `${opt.fix.source} · ${opt.fix.inference_ms}ms`;
+        document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
         document.getElementById("spec-grid").innerHTML = `
-          <div class="spec-box"><span>Target PID</span>${data.fix.target_pid}</div>
-          <div class="spec-box"><span>Core Runmask</span>${data.fix.cpu_runmask}</div>
-          <div class="spec-box"><span>Clamped Priority</span>${data.fix.new_priority}</div>
-          <div class="spec-box"><span>APS CPU Budget</span>${data.fix.aps_budget_pct}%</div>
-          <div class="spec-box"><span>Sandbox Verified</span>${Number(data.after_latency_us).toLocaleString()} µs</div>
+          <div class="spec-chip"><span>Target PID</span>${opt.fix.target_pid}</div>
+          <div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}</div>
+          <div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div>
+          <div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>
         `;
-        document.getElementById("attempts-list").innerHTML = (data.attempts || []).map(a => `
-          <div class="attempt-row">${a.passed ? "✅" : "⚠️"} Attempt ${a.attempt} [${a.actor}]: ${a.measured_latency_us} µs (Runmask ${a.fix.cpu_runmask}, Prio ${a.fix.new_priority})</div>
+        document.getElementById("ai-diff").innerHTML = (opt.attempts || []).map(a => `
+          <div class="attempt-line">${a.passed ? "✅" : "⚠️"} Attempt ${a.attempt} [${a.actor}]: ${a.measured_latency_us} µs (${a.fix.cpu_runmask}, Prio ${a.fix.new_priority})</div>
         `).join("");
-        document.getElementById("approve-btn").style.display = data.awaiting_hitl ? "inline-block" : "none";
+        document.getElementById("hitl-approve-btn").style.display = (opt.escalated || !opt.sandbox_verified) ? "none" : "block";
+
+        // 3D Page-Flip from Telemetry Gate to Proposed Policy Sheet
+        document.getElementById("gate-card").style.display = "none";
+        document.getElementById("hitl-card").style.display = "block";
+        await refreshObservability();
       } finally {
         btn.disabled = false; btn.textContent = "✨ AI Tune & Verify";
       }
     }
 
-    async function approvePolicy() {
+    async function approveFix() {
       if (!currentProposalId) return;
       const res = await fetch("/api/hitl/approve", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ proposal_id: currentProposalId })
       });
-      document.getElementById("proposal-card").style.display = "none";
+      flipBack();
+      currentProposalId = null;
       renderReport(await res.json());
       await refreshObservability();
     }
 
-    async function refreshObservability() {
-      const [lRes, aRes] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
-      const lData = await lRes.json();
-      const aData = await aRes.json();
-
-      const rulesEl = document.getElementById("learned-rules-list");
-      if (lData.lessons && lData.lessons.length > 0) {
-        rulesEl.innerHTML = lData.lessons.map(rule => `<li>${rule}</li>`).join("");
-      }
-
-      const auditEl = document.getElementById("audit-trace-list");
-      if (aData.traces && aData.traces.length > 0) {
-        auditEl.innerHTML = aData.traces.slice(0, 5).map(t =>
-          `<li><code>${t.proposal_id}</code> (${t.profile}): ${t.before_us}µs → ${t.after_us}µs · ` +
-          `${t.approved ? "<strong style='color:var(--success);'>APPROVED</strong>" : "<span style='color:var(--amber);'>PENDING</span>"}</li>`
-        ).join("");
-      }
-    }
-
-    refreshTelemetry();
+    refresh();
   </script>
 </body>
 </html>
