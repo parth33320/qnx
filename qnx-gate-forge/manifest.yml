@@ -1,4 +1,4 @@
-modules:
+﻿modules:
   webtrigger:
     - key: qnx-telemetry-webhook
       function: webhook-handler
@@ -17,7 +17,7 @@ modules:
       description: Diagnoses QNX 8.0 real-time deadline regressions attached to Jira issues and verifies QNX scheduling remediations.
       prompt: >
         You are a QNX 8.0 real-time embedded safety engineer. Inspect QNX microkernel latency metrics on Jira issues,
-        explain CPU starvation or priority inversion bottlenecks in plain English, and invoke approveQnxPolicy
+        explain CPU starvation or priority inversion bottlenecks in plain English, and invoke approve-qnx-policy
         only after sandbox latency is verified below the hard real-time deadline.
       conversationStarters:
         - Analyze the QNX deadline regression on this Jira ticket
@@ -25,7 +25,7 @@ modules:
       actions:
         - approve-qnx-policy
 
-  rovo:action:
+  action:
     - key: approve-qnx-policy
       name: Approve QNX Resource Policy
       function: approve-policy-fn
@@ -46,8 +46,7 @@ modules:
   rovo:mcp:
     - key: qnx-gate-mcp-server
       name: QNX-Gate MCP Tools
-      description: Exposes QNX 8.0 safety-gate verification and policy approval tools via Atlassian MCP.
-      actions:
+      tools:
         - approve-qnx-policy
 
   function:
@@ -70,10 +69,10 @@ permissions:
   external:
     fetch:
       backend:
-        - "*.ngrok-free.app"
-        - "*.trycloudflare.com"
+        - address: "*.ngrok-free.app"
+        - address: "*.trycloudflare.com"
 
 app:
   runtime:
-    name: nodejs20.x
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000001
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/4f7dd4d1-347b-4da0-80b0-f9b29c620213

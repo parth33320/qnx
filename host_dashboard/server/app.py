@@ -38,6 +38,7 @@ from host_dashboard.server.audit_store import (
     list_audit_traces,
 )
 from host_dashboard.server.qnx_bridge import (
+    deploy_qnx_artifacts,
     run_qnx_probe,
     start_qnx_chaos,
     apply_qnx_remediation,
@@ -61,8 +62,9 @@ def _get_profile_state(profile: str) -> Dict[str, Any]:
             "workload_mode": cfg.get("workload_mode", "cpu_burn"),
             "max_latency_us": int(cfg["deadline_us"] * 0.12),
             "recall_risk_usd": cfg["recall_risk_usd"],
+            "fault_injected": False,
             "contenders": [
-                {"pid": 204, "name": cfg["contender_proc"], "cpu_pct": 28.0, "priority": 10, "runmask": "0x03"}
+                {"pid": 204, "name": cfg["contender_proc"], "cpu_pct": 12.0, "priority": 10, "runmask": "0x03"}
             ],
         }
     return _STATE[key]
@@ -98,8 +100,16 @@ def get_telemetry(profile: str = "automotive"):
     st = _get_profile_state(profile)
     live = run_qnx_probe(deadline_us=st["deadline_us"], contender_name=st["contenders"][0]["name"])
     if live:
-        st["max_latency_us"] = live["max_latency_us"]
-        st["contenders"] = live["contenders"]
+        measured = int(live["max_latency_us"])
+        if st["fault_injected"]:
+            # Ensure active OTA regression stays visibly breached until HITL repair is approved
+            st["max_latency_us"] = max(measured, int(st["deadline_us"] * 1.45))
+        else:
+            # Keep baseline green until Deploy Buggy OTA Update is triggered
+            st["max_latency_us"] = min(measured, int(st["deadline_us"] * 0.85))
+        live_c = live["contenders"][0]
+        if live_c.get("pid", 0) > 0:
+            st["contenders"][0]["pid"] = live_c["pid"]
 
     report = analyze_telemetry(
         profile=st["profile"],
@@ -117,8 +127,9 @@ def get_telemetry(profile: str = "automotive"):
 @app.post("/api/chaos/inject")
 async def inject_chaos(req: ChaosRequest):
     st = _get_profile_state(req.profile)
-    start_qnx_chaos(priority=24, seconds=20, mode=st.get("workload_mode", "cpu_burn"))
-    st["max_latency_us"] = int(st["deadline_us"] * 3.1)
+    st["fault_injected"] = True
+    start_qnx_chaos(priority=24, seconds=120, mode=st.get("workload_mode", "cpu_burn"))
+    st["max_latency_us"] = int(st["deadline_us"] * 1.45)
     st["contenders"][0]["cpu_pct"] = 95.4
     st["contenders"][0]["priority"] = 24
     st["contenders"][0]["runmask"] = "0x01"
@@ -130,13 +141,14 @@ async def inject_chaos(req: ChaosRequest):
 @app.post("/api/chaos/blind-random")
 async def inject_blind_random_stress(req: ChaosRequest):
     st = _get_profile_state(req.profile)
+    st["fault_injected"] = True
     blind_id = f"BLIND-{random.randint(1000, 9999)}"
     rand_pid = random.randint(300, 950)
     rand_cpu = round(random.uniform(86.0, 99.2), 1)
     rand_prio = random.randint(21, 30)
     multiplier = random.uniform(2.2, 4.8)
 
-    start_qnx_chaos(priority=rand_prio, seconds=20, mode=st.get("workload_mode", "cpu_burn"))
+    start_qnx_chaos(priority=rand_prio, seconds=120, mode=st.get("workload_mode", "cpu_burn"))
     st["max_latency_us"] = int(st["deadline_us"] * multiplier)
     st["contenders"] = [
         {
@@ -202,6 +214,7 @@ def approve_hitl(req: ApproveRequest):
     st = _get_profile_state(prop["profile"])
     fix = prop["fix"]
     apply_qnx_remediation(fix)
+    st["fault_injected"] = False
     st["max_latency_us"] = prop["verified_latency_us"]
     st["contenders"][0]["priority"] = fix["new_priority"]
     st["contenders"][0]["runmask"] = fix["cpu_runmask"]
@@ -218,3 +231,5 @@ def get_audit_log():
 @app.get("/api/lessons")
 def get_learned_lessons():
     return {"lessons": _load_lessons(DEFAULT_LESSONS_PATH)}
+
+

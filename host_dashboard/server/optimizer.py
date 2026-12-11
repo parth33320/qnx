@@ -1,8 +1,5 @@
 ﻿"""
 optimizer.py - Honest, Guardrailed QNX 8.0 Evaluator-Optimizer & Continual Learning Engine.
-- Live AI (Gemini 2.5 Flash / Kilo Nemotron Ultra 3) drives Attempts 1 & 2 using SKILL.md + lessons_learned.json.
-- Attempt 3 uses the deterministic QNX playbook ONLY if live AI failed twice (labeled transparently).
-- If sandbox latency still fails after 3 attempts, escalates honestly (`sandbox_verified: False`).
 """
 import json
 import os
@@ -161,11 +158,11 @@ def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
     if gemini_key and not gemini_key.startswith("YOUR_"):
         try:
             url = (
-                "https://googleapis.com"
+                "https://generativelanguage.googleapis.com"
                 "/v1beta/models/gemini-2.5-flash:generateContent"
                 f"?key={gemini_key}"
             )
-            with httpx.Client(timeout=12.0) as client:
+            with httpx.Client(timeout=15.0) as client:
                 resp = client.post(
                     url,
                     json={
@@ -176,8 +173,8 @@ def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
                 resp.raise_for_status()
                 text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
                 return text, "gemini-2.5-flash"
-        except Exception:
-            pass
+        except Exception as exc:
+            os.environ["LAST_LLM_ERR"] = str(exc)[:60]
 
     kilo_key = os.environ.get("KILO_API_KEY", "").strip()
     kilo_url = os.environ.get("KILO_BASE_URL", "https://kilo.ai").rstrip("/")
@@ -201,8 +198,8 @@ def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
                 resp.raise_for_status()
                 text = resp.json()["choices"][0]["message"]["content"]
                 return text, kilo_model
-        except Exception:
-            pass
+        except Exception as exc:
+            os.environ["LAST_LLM_ERR"] = str(exc)[:60]
 
     return None, ""
 
@@ -293,7 +290,8 @@ def run_evaluator_optimizer_loop(
     elif used_cloud_model and used_deterministic_fallback:
         final_fix["source"] = f"⚠️ AI + Deterministic Fallback ({used_cloud_model})"
     else:
-        final_fix["source"] = "🛡️ Offline Deterministic Playbook (No Cloud Key)"
+        err_note = os.environ.pop("LAST_LLM_ERR", "No Cloud Key")
+        final_fix["source"] = f"🛡️ Offline Deterministic Playbook ({err_note})"
 
     final_fix["inference_ms"] = round((time.perf_counter() - t0) * 1000) + 12
 
@@ -314,3 +312,7 @@ async def generate_ai_fix(telemetry: Dict[str, Any], ai_mode: str = "hybrid") ->
     out["sandbox_verified"] = loop_res["sandbox_verified"]
     out["escalated"] = loop_res["escalated"]
     return out
+
+
+
+

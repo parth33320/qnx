@@ -1,21 +1,30 @@
-import api, { route, storage } from "@forge/api";
+﻿import api, { route, storage } from "@forge/api";
 import Resolver from "@forge/resolver";
 
-const resolver = new Resolver();
+const resolverDef = new Resolver();
 
-/**
- * Webtrigger: Receives QNX 8.0 safety regression telemetry from qnx-gate
- * and automatically creates a high-priority Jira Bug with microsecond trace context.
- */
 export async function onQnxWebhook(req) {
   const payload = JSON.parse(req.body || "{}");
   const projectKey = process.env.JIRA_PROJECT_KEY || "QNX";
 
+  const safetyProc = payload.metrics?.safety_proc || payload.safety_proc || "safety_cluster";
+  const maxLatency = payload.metrics?.max_latency_us ?? payload.max_latency_us ?? 49600;
+  const deadlineUs = payload.metrics?.deadline_us ?? payload.deadline_us ?? 16000;
+  const riskText = payload.risk || payload.recall_risk_usd || "$650M Recall Exposure";
+  const culprit = payload.culprit || {};
+  const culpritName = culprit.name || "driver_cam_ai";
+  const culpritPid = culprit.pid ?? 204;
+  const culpritCpu = culprit.cpu_pct ?? 95.4;
+  const culpritPrio = culprit.priority ?? 24;
+  const summaryText =
+    payload.summary ||
+    `[QNX-Gate] ${payload.label || "Automotive SDV"} Deadline Missed: ${maxLatency}us > ${deadlineUs}us`;
+
   const descriptionText = [
-    `Safety-Critical Process: ${payload.metrics?.safety_proc || "safety_cluster"}`,
-    `Measured Latency: ${payload.metrics?.max_latency_us} µs (Hard Deadline: ${payload.metrics?.deadline_us} µs)`,
-    `Business Exposure: ${payload.risk || "High Safety Risk"}`,
-    `Top Contender: ${payload.culprit?.name} (PID ${payload.culprit?.pid}, CPU ${payload.culprit?.cpu_pct}%, Priority ${payload.culprit?.priority})`,
+    `Safety-Critical Process: ${safetyProc}`,
+    `Measured Latency: ${maxLatency} µs (Hard Deadline: ${deadlineUs} µs)`,
+    `Business Exposure: ${riskText}`,
+    `Top Contender: ${culpritName} (PID ${culpritPid}, CPU ${culpritCpu}%, Priority ${culpritPrio})`,
   ].join("\n");
 
   const res = await api.asApp().requestJira(route`/rest/api/3/issue`, {
@@ -24,7 +33,7 @@ export async function onQnxWebhook(req) {
     body: JSON.stringify({
       fields: {
         project: { key: projectKey },
-        summary: payload.summary || "[QNX-Gate] Real-Time Safety Regression Detected",
+        summary: summaryText,
         issuetype: { name: "Bug" },
         description: {
           type: "doc",
@@ -42,10 +51,6 @@ export async function onQnxWebhook(req) {
   return { statusCode: 200, body: JSON.stringify({ issueKey: created.key || "CREATED" }) };
 }
 
-/**
- * Rovo Action & MCP Tool: Approves a sandbox-verified QNX scheduling policy from Jira/Rovo
- * and transitions/comments on the Jira issue.
- */
 export async function approveQnxPolicy({ issueKey, proposalId }) {
   const qnxHostUrl = process.env.QNX_GATE_PUBLIC_URL;
   if (qnxHostUrl && proposalId) {
@@ -82,9 +87,9 @@ export async function approveQnxPolicy({ issueKey, proposalId }) {
   return { approved: true, issueKey, proposalId };
 }
 
-resolver.define("getTelemetry", async ({ context }) => {
+resolverDef.define("getTelemetry", async ({ context }) => {
   const issueKey = context.extension.issue.key;
   return (await storage.get(`telemetry:${issueKey}`)) || null;
 });
 
-export const handler = resolver.getDefinitions();
+export const resolver = resolverDef.getDefinitions();

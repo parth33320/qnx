@@ -16,16 +16,12 @@ def _qnx_target_configured() -> bool:
 
 
 def _ssh_base_args() -> List[str]:
-    args = [
+    return [
         "-c", "aes128-ctr",
         "-m", "hmac-sha2-256",
         "-o", "StrictHostKeyChecking=no",
         "-o", "UserKnownHostsFile=/dev/null",
     ]
-    key_path = Path.home() / ".ssh" / "id_ed25519"
-    if key_path.exists():
-        args.extend(["-i", str(key_path)])
-    return args
 
 
 def _exec_ssh(remote_cmd: str, timeout: int = 15) -> Tuple[int, str, str]:
@@ -47,7 +43,7 @@ def _exec_ssh(remote_cmd: str, timeout: int = 15) -> Tuple[int, str, str]:
 
 
 def deploy_qnx_artifacts(qnx_target_dir: Optional[Path] = None) -> bool:
-    """Copies compiled QNX 8.0 binaries and trace_collector.sh to /tmp on QEMU."""
+    """Streams compiled QNX 8.0 binaries and trace_collector.sh to /tmp on QEMU via SSH."""
     if not _qnx_target_configured():
         return False
 
@@ -57,20 +53,31 @@ def deploy_qnx_artifacts(qnx_target_dir: Optional[Path] = None) -> bool:
     user = os.environ.get("QNX_USER", "root").strip()
 
     files = [base / "safety_cluster", base / "chaos_workload", base / "trace_collector.sh"]
-    existing = [str(f) for f in files if f.exists()]
+    existing = [f for f in files if f.exists()]
     if not existing:
         return False
 
-    scp_cmd = [
-        "scp",
-        *_ssh_base_args(),
-        "-P", port,
-        *existing,
-        f"{user}@{host}:/tmp/",
-    ]
-    subprocess.run(scp_cmd, capture_output=True, text=True, timeout=15)
-    rc, _, _ = _exec_ssh("chmod +x /tmp/safety_cluster /tmp/chaos_workload /tmp/trace_collector.sh")
-    return rc == 0
+    try:
+        for p in existing:
+            data = p.read_bytes()
+            if p.suffix == ".sh":
+                data = data.replace(b"\r\n", b"\n")
+            stream_cmd = [
+                "ssh",
+                *_ssh_base_args(),
+                "-o", "ConnectTimeout=5",
+                "-p", port,
+                f"{user}@{host}",
+                f"cat > /tmp/{p.name}",
+            ]
+            res = subprocess.run(stream_cmd, input=data, capture_output=True, timeout=15)
+            if res.returncode != 0:
+                return False
+
+        rc, _, _ = _exec_ssh("chmod +x /tmp/safety_cluster /tmp/chaos_workload /tmp/trace_collector.sh")
+        return rc == 0
+    except Exception:
+        return False
 
 
 def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -> Dict[str, Any]:
@@ -118,7 +125,7 @@ def run_qnx_probe(deadline_us: int, contender_name: str) -> Optional[Dict[str, A
         return None
 
 
-def start_qnx_chaos(priority: int = 24, seconds: int = 15, mode: str = "cpu_burn") -> bool:
+def start_qnx_chaos(priority: int = 24, seconds: int = 120, mode: str = "cpu_burn") -> bool:
     """Starts chaos_workload pinned to Core 0 (`on -C 0`) on QNX 8.0 QEMU."""
     if not _qnx_target_configured():
         return False

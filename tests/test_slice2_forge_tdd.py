@@ -1,4 +1,4 @@
-"""
+﻿"""
 tests/test_slice2_forge_tdd.py - Red-Green TDD Suite for Slice 2 (Codegeist 2026 Forge + Rovo Bridge).
 Verifies:
 1. QNX-Gate stays 100% self-contained when JIRA_WEBHOOK_URL is unset.
@@ -72,7 +72,7 @@ def test_forge_manifest_and_handler_structure():
     assert "webtrigger:" in manifest
     assert "jira:issuePanel:" in manifest
     assert "rovo:agent:" in manifest
-    assert "rovo:action:" in manifest
+    assert "action:" in manifest
     assert "rovo:mcp:" in manifest
 
     # Verify JS handlers match manifest function keys
