@@ -41,6 +41,22 @@ Modern Software-Defined Vehicles (SDVs), medical devices, and industrial robots 
 
 ---
 
+
+## ⚙️ Environment Configuration (.env.example)
+
+Copy .env.example to .env if you want to connect live QNX 8.0 QEMU, Google Gemini 2.5 Flash, or Atlassian Forge (all optional; defaults to zero-hardware deterministic twin mode):
+
+`dotenv
+DEMO_MODE=1
+QNX_HOST=127.0.0.1
+QNX_PORT=2222
+QNX_USER=root
+GEMINI_API_KEY=your_gemini_api_key_here
+JIRA_WEBHOOK_URL=https://atlassian-dev.net...
+`
+
+---
+
 ## 🏗️ Repository Architecture
 
 ```text
@@ -134,3 +150,4 @@ QNX-Gate strips application-specific names before AI analysis so the same trace-
 ## 📄 License
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+

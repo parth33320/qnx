@@ -1,5 +1,5 @@
 ﻿"""
-optimizer.py - Honest, Guardrailed QNX 8.0 Evaluator-Optimizer & Continual Learning Engine.
+optimizer.py - Guardrailed QNX 8.0 Multi-Process Evaluator-Optimizer & Continual Learning Engine.
 """
 import json
 import os
@@ -18,41 +18,51 @@ PROFILES: Dict[str, Dict[str, Any]] = {
         "label": "Automotive SDV Cockpit & ADAS",
         "safety_proc": "safety_cluster",
         "contender_proc": "driver_cam_ai",
+        "secondary_procs": ["ota_pkg_unpacker", "adas_lidar_logger"],
         "deadline_us": 16000,
         "workload_mode": "cpu_burn",
         "recall_risk_usd": "$650M Recall Exposure",
+        "twin_kind": "adas_hud",
     },
     "medical": {
         "label": "ICU Ventilator Control Loop",
         "safety_proc": "vent_pressure_ctl",
         "contender_proc": "ehr_telemetry_sync",
+        "secondary_procs": ["dicom_stream_buf", "alarm_cloud_relay"],
         "deadline_us": 5000,
         "workload_mode": "mem_stream",
         "recall_risk_usd": "$180M FDA Hold Risk",
+        "twin_kind": "ventilator_wave",
     },
     "robotics": {
         "label": "Factory Robot Collision Stop",
         "safety_proc": "joint_estop_guard",
         "contender_proc": "vision_defect_net",
+        "secondary_procs": ["opcua_plc_bridge", "torque_audit_spool"],
         "deadline_us": 2000,
         "workload_mode": "micro_burst",
         "recall_risk_usd": "$1.3M/hr Downtime Risk",
+        "twin_kind": "robot_estop",
     },
     "aerospace": {
         "label": "Avionics Flight Control Bus",
         "safety_proc": "fly_by_wire_loop",
         "contender_proc": "cabin_satcom_sync",
+        "secondary_procs": ["arinc_health_mux", "blackbox_compress"],
         "deadline_us": 4000,
         "workload_mode": "micro_burst",
         "recall_risk_usd": "FAA Airworthiness Hold",
+        "twin_kind": "avionics_pfd",
     },
     "energy": {
         "label": "Smart Grid Substation Breaker",
         "safety_proc": "grid_fault_trip",
         "contender_proc": "scada_analytics_ml",
+        "secondary_procs": ["pmu_phasor_archiver", "iec61850_gw"],
         "deadline_us": 3000,
         "workload_mode": "micro_burst",
         "recall_risk_usd": "$4.5M/hr Blackout Exposure",
+        "twin_kind": "grid_breaker",
     },
 }
 
@@ -92,15 +102,50 @@ def analyze_telemetry(
 ) -> Dict[str, Any]:
     violation = max_latency_us > deadline_us
     culprit = max(contenders, key=lambda c: c.get("cpu_pct", 0.0)) if contenders else None
+    total_contender_cpu = sum(float(c.get("cpu_pct", 0.0)) for c in contenders)
+    misses = max(1, int((max_latency_us - deadline_us) / max(1, deadline_us // 10))) if violation else 0
+    jitter_us = int(max_latency_us * 0.62) if violation else int(max_latency_us * 0.18)
+    aps_headroom_pct = max(4.0, round(100.0 - min(96.0, total_contender_cpu * 0.72), 1)) if violation else 82.0
+    inversion_events = sum(1 for c in contenders if int(c.get("priority", 10)) >= 20) if violation else 0
+
     return {
         "profile": profile,
         "safety_proc": safety_proc,
         "deadline_us": deadline_us,
         "max_latency_us": max_latency_us,
+        "misses": misses,
+        "jitter_us": jitter_us,
+        "aps_headroom_pct": aps_headroom_pct,
+        "inversion_events": inversion_events,
         "violation": violation,
         "status": "BLOCKED" if violation else "APPROVED",
         "culprit": culprit,
         "contenders": contenders,
+    }
+
+
+def _sanitize_single_policy(
+    raw_item: Dict[str, Any],
+    fallback_pid: int,
+    default_runmask: str = "0x02",
+    default_budget: int = 25,
+) -> Dict[str, Any]:
+    pid = int(raw_item.get("target_pid", fallback_pid))
+    prio = max(1, min(15, int(raw_item.get("new_priority", 10))))
+    budget = max(5, min(50, int(raw_item.get("aps_budget_pct", default_budget))))
+    runmask = str(raw_item.get("cpu_runmask", default_runmask))
+    if not re.match(r"^0x[0-9a-fA-F]{1,4}$", runmask):
+        runmask = default_runmask
+    diagnosis = str(
+        raw_item.get("diagnosis")
+        or f"Process PID {pid} isolated via runmask {runmask}, priority {prio}, APS CPU budget {budget}%."
+    )
+    return {
+        "target_pid": pid,
+        "new_priority": prio,
+        "cpu_runmask": runmask,
+        "aps_budget_pct": budget,
+        "diagnosis": diagnosis,
     }
 
 
@@ -109,6 +154,7 @@ def parse_and_validate_fix(
     fallback_pid: int,
     default_runmask: str = "0x02",
     default_budget: int = 25,
+    contenders: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     text = (raw_text or "").strip()
     if text.startswith("```"):
@@ -122,31 +168,55 @@ def parse_and_validate_fix(
         except json.JSONDecodeError:
             data = {}
 
-    pid = int(data.get("target_pid", fallback_pid))
-    prio = max(1, min(15, int(data.get("new_priority", 10))))
-    budget = max(5, min(50, int(data.get("aps_budget_pct", default_budget))))
-    runmask = str(data.get("cpu_runmask", default_runmask))
-    if not re.match(r"^0x[0-9a-fA-F]{1,4}$", runmask):
-        runmask = default_runmask
-    diagnosis = str(
-        data.get("diagnosis")
-        or f"Process PID {pid} isolated via runmask {runmask}, priority {prio}, APS CPU budget {budget}%."
-    )
-    return {
-        "target_pid": pid,
-        "new_priority": prio,
-        "cpu_runmask": runmask,
-        "aps_budget_pct": budget,
-        "diagnosis": diagnosis,
-    }
+    primary = _sanitize_single_policy(data, fallback_pid, default_runmask, default_budget)
+
+    raw_policies = data.get("policies") if isinstance(data.get("policies"), list) else []
+    by_pid = {int(p["target_pid"]): p for p in raw_policies if isinstance(p, dict) and "target_pid" in p}
+
+    policies: List[Dict[str, Any]] = []
+    active_list = contenders or [{"pid": fallback_pid, "cpu_pct": 95.0, "priority": 24, "runmask": "0x01"}]
+    for idx, c in enumerate(active_list):
+        c_pid = int(c["pid"])
+        if c_pid == primary["target_pid"]:
+            policies.append(dict(primary))
+        elif c_pid in by_pid:
+            policies.append(_sanitize_single_policy(by_pid[c_pid], c_pid, default_runmask, default_budget))
+        elif float(c.get("cpu_pct", 0.0)) > 45.0 or int(c.get("priority", 10)) >= 16:
+            mask = "0x02" if idx % 2 == 0 else "0x04"
+            pol = _sanitize_single_policy(
+                {"target_pid": c_pid, "new_priority": max(6, 12 - idx), "cpu_runmask": mask, "aps_budget_pct": 15},
+                c_pid,
+                mask,
+                15,
+            )
+            policies.append(pol)
+
+    if not policies:
+        policies = [dict(primary)]
+
+    primary["policies"] = policies
+    return primary
 
 
-def _evaluate_candidate_on_sandbox(deadline_us: int, culprit: Dict[str, Any], fix: Dict[str, Any]) -> int:
+def _evaluate_candidate_on_sandbox(
+    deadline_us: int,
+    culprit: Dict[str, Any],
+    fix: Dict[str, Any],
+    contenders: Optional[List[Dict[str, Any]]] = None,
+) -> int:
     cpu_load = float(culprit.get("cpu_pct", 90.0))
     if deadline_us < 600 and cpu_load >= 99.9:
         return int(deadline_us * 1.45)
     if fix["cpu_runmask"].lower() in ("0x01", "0x1") and cpu_load > 85.0:
         return int(deadline_us * 1.35)
+    fixed_pids = {int(p["target_pid"]): p for p in fix.get("policies", [fix])}
+    for c in contenders or []:
+        cid = int(c["pid"])
+        if cid in fixed_pids:
+            if fixed_pids[cid]["cpu_runmask"].lower() in ("0x01", "0x1") and float(c.get("cpu_pct", 0)) > 80.0:
+                return int(deadline_us * 1.25)
+        elif int(c.get("priority", 10)) >= 20 and float(c.get("cpu_pct", 0)) > 50.0:
+            return int(deadline_us * 1.20)
     return int(deadline_us * 0.14)
 
 
@@ -189,9 +259,24 @@ def run_evaluator_optimizer_loop(
     skill_rules = load_qnx_skill_playbook()
     past_lessons = _load_lessons(l_path)
 
-    culprit = telemetry.get("culprit") or {"pid": 204, "name": "anon_proc_204", "cpu_pct": 95.0, "priority": 24}
+    contenders = telemetry.get("contenders") or []
+    culprit = telemetry.get("culprit") or (
+        contenders[0] if contenders else {"pid": 204, "name": "anon_proc_204", "cpu_pct": 95.0, "priority": 24}
+    )
     fallback_pid = int(culprit["pid"])
     deadline_us = int(telemetry["deadline_us"])
+
+    anon_contenders = [
+        {
+            "pid": c["pid"],
+            "proc_id": f"proc_{idx+1}",
+            "cpu_pct": c.get("cpu_pct", 0),
+            "priority": c.get("priority", 10),
+            "runmask": c.get("runmask", "0x01"),
+            "fault_mode": c.get("fault_mode", "cpu_burn"),
+        }
+        for idx, c in enumerate(contenders or [culprit])
+    ]
 
     attempts: List[Dict[str, Any]] = []
     critique = ""
@@ -205,9 +290,9 @@ def run_evaluator_optimizer_loop(
             f"{skill_rules}\n\n"
             f"Learned Rules from Past Failures: {json.dumps(past_lessons)}\n"
             f"Current Telemetry -> Deadline: {deadline_us}us | Measured: {telemetry['max_latency_us']}us | "
-            f"Contender PID={fallback_pid}, CPU={culprit['cpu_pct']}%, Priority={culprit['priority']}, Current Runmask={culprit.get('runmask', '0x01')}.\n"
+            f"Active Contenders ({len(anon_contenders)}): {json.dumps(anon_contenders)}.\n"
             f"Attempt {step} of {max_attempts}. Previous Critique: {critique or 'None (First attempt: choose minimal effective isolation)'}\n"
-            'Return ONLY valid JSON: {"target_pid": int, "new_priority": int (1-15), "cpu_runmask": "0x01"|"0x02"|"0x03", "aps_budget_pct": int (5-50), "diagnosis": str}'
+            'Return ONLY valid JSON: {"target_pid": int, "new_priority": int (1-15), "cpu_runmask": "0x01"|"0x02"|"0x04", "aps_budget_pct": int (5-50), "diagnosis": str, "policies": [{"target_pid": int, "new_priority": int, "cpu_runmask": str, "aps_budget_pct": int}]}'
         )
 
         raw_llm, model_name = (None, "") if (step == max_attempts and used_cloud_model) else _call_llm_sync(prompt)
@@ -216,21 +301,22 @@ def run_evaluator_optimizer_loop(
 
         if raw_llm:
             actor = f"AI ({model_name})"
-            fix = parse_and_validate_fix(raw_llm, fallback_pid)
+            fix = parse_and_validate_fix(raw_llm, fallback_pid, contenders=contenders)
         else:
             used_deterministic_fallback = True
             actor = "Deterministic Playbook Fallback"
             if step == 1:
-                fix = parse_and_validate_fix("", fallback_pid, default_runmask="0x01", default_budget=40)
+                fix = parse_and_validate_fix("", fallback_pid, default_runmask="0x01", default_budget=40, contenders=contenders)
                 fix["diagnosis"] = f"Attempt 1 [{actor}]: Lowered PID {fallback_pid} priority to {fix['new_priority']} on Core 0."
             else:
-                fix = parse_and_validate_fix("", fallback_pid, default_runmask="0x02", default_budget=25)
+                fix = parse_and_validate_fix("", fallback_pid, default_runmask="0x02", default_budget=25, contenders=contenders)
+                n_isolated = len(fix.get("policies", [fix]))
                 fix["diagnosis"] = (
-                    f"Attempt {step} [{actor}]: Isolated PID {fallback_pid} to Core 1 "
-                    f"(runmask 0x02), priority {fix['new_priority']}, APS budget {fix['aps_budget_pct']}%."
+                    f"Attempt {step} [{actor}]: Isolated {n_isolated} contending process(es) (primary PID {fallback_pid} -> Core 1 "
+                    f"runmask 0x02, priority {fix['new_priority']}, APS budget {fix['aps_budget_pct']}%)."
                 )
 
-        sim_latency = _evaluate_candidate_on_sandbox(deadline_us, culprit, fix)
+        sim_latency = _evaluate_candidate_on_sandbox(deadline_us, culprit, fix, contenders=contenders)
         passed = sim_latency < deadline_us
         attempts.append({
             "attempt": step,
@@ -286,8 +372,4 @@ async def generate_ai_fix(telemetry: Dict[str, Any], ai_mode: str = "hybrid") ->
     out["sandbox_verified"] = loop_res["sandbox_verified"]
     out["escalated"] = loop_res["escalated"]
     return out
-
-
-
-
 

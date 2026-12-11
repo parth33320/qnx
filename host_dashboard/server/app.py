@@ -1,12 +1,12 @@
 ﻿"""
 app.py - FastAPI host controller for QNX-Gate.
-Bridges QNX 8.0 QEMU telemetry, closed-loop sandbox verification, SQLite audit logs, and HITL approval.
+Bridges QNX 8.0 QEMU telemetry, multi-process sandbox verification, SQLite audit logs, and HITL approval.
 """
 import os
 import random
 import uuid
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -54,6 +54,7 @@ def _get_profile_state(profile: str) -> Dict[str, Any]:
     key = profile if profile in PROFILES else "automotive"
     if key not in _STATE:
         cfg = PROFILES[key]
+        sec = cfg.get("secondary_procs", ["bg_telemetry_svc"])
         _STATE[key] = {
             "profile": key,
             "label": cfg["label"],
@@ -62,9 +63,11 @@ def _get_profile_state(profile: str) -> Dict[str, Any]:
             "workload_mode": cfg.get("workload_mode", "cpu_burn"),
             "max_latency_us": int(cfg["deadline_us"] * 0.12),
             "recall_risk_usd": cfg["recall_risk_usd"],
+            "twin_kind": cfg.get("twin_kind", "adas_hud"),
             "fault_injected": False,
             "contenders": [
-                {"pid": 204, "name": cfg["contender_proc"], "cpu_pct": 12.0, "priority": 10, "runmask": "0x03"}
+                {"pid": 204, "name": cfg["contender_proc"], "cpu_pct": 12.0, "priority": 10, "runmask": "0x03", "fault_mode": "nominal"},
+                {"pid": 209, "name": sec[0], "cpu_pct": 4.2, "priority": 9, "runmask": "0x03", "fault_mode": "nominal"},
             ],
         }
     return _STATE[key]
@@ -102,10 +105,8 @@ def get_telemetry(profile: str = "automotive"):
     if live:
         measured = int(live["max_latency_us"])
         if st["fault_injected"]:
-            # Ensure active OTA regression stays visibly breached until HITL repair is approved
             st["max_latency_us"] = max(measured, int(st["deadline_us"] * 1.45))
         else:
-            # Keep baseline green until Deploy Buggy OTA Update is triggered
             st["max_latency_us"] = min(measured, int(st["deadline_us"] * 0.85))
         live_c = live["contenders"][0]
         if live_c.get("pid", 0) > 0:
@@ -120,6 +121,7 @@ def get_telemetry(profile: str = "automotive"):
     )
     report["label"] = st["label"]
     report["recall_risk_usd"] = st["recall_risk_usd"]
+    report["twin_kind"] = st["twin_kind"]
     report["qnx_live"] = live is not None
     return report
 
@@ -127,12 +129,16 @@ def get_telemetry(profile: str = "automotive"):
 @app.post("/api/chaos/inject")
 async def inject_chaos(req: ChaosRequest):
     st = _get_profile_state(req.profile)
+    cfg = PROFILES[st["profile"]]
+    sec = cfg.get("secondary_procs", ["ota_pkg_unpacker", "telemetry_logger"])
     st["fault_injected"] = True
     start_qnx_chaos(priority=24, seconds=120, mode=st.get("workload_mode", "cpu_burn"))
     st["max_latency_us"] = int(st["deadline_us"] * 1.45)
-    st["contenders"][0]["cpu_pct"] = 95.4
-    st["contenders"][0]["priority"] = 24
-    st["contenders"][0]["runmask"] = "0x01"
+    st["contenders"] = [
+        {"pid": 204, "name": cfg["contender_proc"], "cpu_pct": 95.4, "priority": 24, "runmask": "0x01", "fault_mode": st["workload_mode"]},
+        {"pid": 209, "name": sec[0], "cpu_pct": 68.0, "priority": 22, "runmask": "0x01", "fault_mode": "priority_inversion"},
+        {"pid": 215, "name": sec[-1], "cpu_pct": 54.5, "priority": 20, "runmask": "0x01", "fault_mode": "mem_stream"},
+    ]
     report = get_telemetry(req.profile)
     report["forge_synced"] = await notify_forge_webhook(report)
     return report
@@ -143,22 +149,26 @@ async def inject_blind_random_stress(req: ChaosRequest):
     st = _get_profile_state(req.profile)
     st["fault_injected"] = True
     blind_id = f"BLIND-{random.randint(1000, 9999)}"
-    rand_pid = random.randint(300, 950)
-    rand_cpu = round(random.uniform(86.0, 99.2), 1)
-    rand_prio = random.randint(21, 30)
-    multiplier = random.uniform(2.2, 4.8)
+    n_procs = random.randint(2, 4)
+    modes = ["cpu_burn", "mem_stream", "micro_burst", "priority_inversion"]
 
-    start_qnx_chaos(priority=rand_prio, seconds=120, mode=st.get("workload_mode", "cpu_burn"))
-    st["max_latency_us"] = int(st["deadline_us"] * multiplier)
-    st["contenders"] = [
-        {
-            "pid": rand_pid,
-            "name": f"anon_proc_{rand_pid}",
-            "cpu_pct": rand_cpu,
-            "priority": rand_prio,
+    contenders: List[Dict[str, Any]] = []
+    for i in range(n_procs):
+        r_pid = random.randint(300 + i * 150, 440 + i * 150)
+        r_cpu = round(random.uniform(86.5, 98.8) if i == 0 else random.uniform(52.0, 82.0), 1)
+        r_prio = random.randint(21, 29)
+        contenders.append({
+            "pid": r_pid,
+            "name": f"anon_proc_{r_pid}",
+            "cpu_pct": r_cpu,
+            "priority": r_prio,
             "runmask": "0x01",
-        }
-    ]
+            "fault_mode": random.choice(modes),
+        })
+
+    start_qnx_chaos(priority=contenders[0]["priority"], seconds=120, mode=st.get("workload_mode", "cpu_burn"))
+    st["max_latency_us"] = int(st["deadline_us"] * random.uniform(2.2, 4.6))
+    st["contenders"] = contenders
     report = get_telemetry(req.profile)
     report["blind_test_id"] = blind_id
     return report
@@ -213,12 +223,21 @@ def approve_hitl(req: ApproveRequest):
         return {"status": "ERROR", "detail": "Proposal not found"}
     st = _get_profile_state(prop["profile"])
     fix = prop["fix"]
-    apply_qnx_remediation(fix)
+    policies = fix.get("policies") or [fix]
+    for pol in policies:
+        apply_qnx_remediation(pol)
+
+    by_pid = {int(p["target_pid"]): p for p in policies}
+    for idx, c in enumerate(st["contenders"]):
+        pol = by_pid.get(int(c["pid"])) or (fix if idx == 0 else None)
+        if pol:
+            c["priority"] = pol["new_priority"]
+            c["runmask"] = pol["cpu_runmask"]
+            c["cpu_pct"] = float(pol["aps_budget_pct"])
+            c["fault_mode"] = "isolated"
+
     st["fault_injected"] = False
     st["max_latency_us"] = prop["verified_latency_us"]
-    st["contenders"][0]["priority"] = fix["new_priority"]
-    st["contenders"][0]["runmask"] = fix["cpu_runmask"]
-    st["contenders"][0]["cpu_pct"] = float(fix["aps_budget_pct"])
     mark_proposal_approved(req.proposal_id)
     return get_telemetry(prop["profile"])
 
@@ -231,5 +250,3 @@ def get_audit_log():
 @app.get("/api/lessons")
 def get_learned_lessons():
     return {"lessons": _load_lessons(DEFAULT_LESSONS_PATH)}
-
-
