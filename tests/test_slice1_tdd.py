@@ -131,15 +131,15 @@ def test_e2e_browser_tracer_bullet():
             page.wait_for_selector("text=SAFE TO DEPLOY", timeout=5000)
 
             # Inject OTA update regression
-            page.click("text=Deploy Buggy OTA Update")
+            page.click("text=Deploy Buggy OTA")
             page.wait_for_selector("text=OTA BLOCKED", timeout=10000)
 
             # Run AI Closed-Loop Optimizer
             page.click("text=AI Tune & Verify")
-            page.wait_for_selector("text=Proposed QNX Kernel Scheduling Policy", timeout=10000)
+            page.wait_for_selector("text=Proposed QNX Kernel Policy", timeout=10000)
 
             # Click Human-in-the-Loop Approve
-            page.click("text=Approve QNX Policy & Unlock Release")
+            page.click("text=Approve & Unlock")
             page.wait_for_selector("text=SAFE TO DEPLOY", timeout=10000)
             browser.close()
     finally:

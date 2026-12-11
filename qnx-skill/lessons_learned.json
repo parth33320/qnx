@@ -1,4 +1,6 @@
 [
-  "When contender CPU > 85% (95.4%), priority-only tuning fails (21600us > 16000us); require cpu_runmask 0x02.",
-  "When contender CPU is 95.4% on 0x01, latency reached 21600us (> 16000us); stronger core isolation required."
+  "When contender CPU is 95.4% on 0x01, latency reached 21600us (> 16000us); stronger core isolation required.",
+  "When contender CPU is 95.4% on 0x01, latency reached 6750us (> 5000us); stronger core isolation required.",
+  "When contender CPU is 95.4% on 0x01, latency reached 2700us (> 2000us); stronger core isolation required.",
+  "When contender CPU is 95.4% on 0x01, latency reached 5400us (> 4000us); stronger core isolation required."
 ]

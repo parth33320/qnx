@@ -23,13 +23,13 @@ def test_api_lessons_and_audit_panel():
 
 def test_dashboard_and_launcher_artifacts():
     html = (ROOT / "host_dashboard" / "client" / "index.html").read_text(encoding="utf-8")
-    # Cinematic Mission-Control UI elements
-    assert 'id="proposal-card"' in html
-    assert 'Proposed QNX Kernel Scheduling Policy' in html
+    # Tandem UI elements
+    assert 'id="hitl-card"' in html
+    assert 'Proposed QNX Kernel Policy' in html
     assert 'id="spec-grid"' in html
-    assert 'id="attempts-list"' in html
+    assert 'id="ai-diff"' in html
     assert 'id="hitl-approve-btn"' in html
-    assert 'id="tune-btn"' in html
+    assert 'id="btn-ai-optimize"' in html
     assert "/api/lessons" in html
     assert "/api/audit-log" in html
 

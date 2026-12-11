@@ -45,5 +45,5 @@ def test_obsidian_telemetry_ui_elements():
     assert 'data-theme="obsidian"' in html
     assert 'id="theme-select"' in html
     assert 'id="btn-inject-chaos"' in html
-    assert 'id="tune-btn"' in html
+    assert 'id="btn-ai-optimize"' in html
     assert 'id="hitl-approve-btn"' in html
