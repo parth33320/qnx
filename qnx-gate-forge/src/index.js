@@ -1,12 +1,66 @@
-﻿import api, { route, storage } from "@forge/api";
+import api, { route, storage } from "@forge/api";
 import Resolver from "@forge/resolver";
 
 const resolverDef = new Resolver();
 
+async function transitionIssueToDone(issueKey, commentText) {
+  if (!issueKey) return false;
+
+  // 1. Discover available transitions for this Jira issue and move it to Done
+  const transRes = await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/transitions`, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+  });
+  if (transRes.ok) {
+    const transData = await transRes.json();
+    const transitions = transData.transitions || [];
+    const doneTransition =
+      transitions.find((t) => /^done$/i.test(t.name || "")) ||
+      transitions.find((t) => (t.to?.statusCategory?.key || "").toLowerCase() === "done") ||
+      transitions.find((t) => /done|complete|resolve|close/i.test(t.name || ""));
+
+    if (doneTransition) {
+      await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/transitions`, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ transition: { id: doneTransition.id } }),
+      });
+    }
+  }
+
+  // 2. Append audit comment confirming HITL sign-off and verified latency
+  await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({
+      body: {
+        type: "doc",
+        version: 1,
+        content: [{ type: "paragraph", content: [{ type: "text", text: commentText }] }],
+      },
+    }),
+  });
+  return true;
+}
+
 export async function onQnxWebhook(req) {
   const payload = JSON.parse(req.body || "{}");
-  const projectKey = process.env.JIRA_PROJECT_KEY || "QNX";
 
+  // Step 4 HITL Approval callback -> move Jira ticket to Done
+  if (payload.event === "QNX_POLICY_APPROVED" && payload.issueKey) {
+    const afterNote = payload.after_latency_us ? ` (Verified latency: ${payload.after_latency_us} µs)` : "";
+    await transitionIssueToDone(
+      payload.issueKey,
+      `✅ QNX-Gate Policy (${payload.proposalId || "VERIFIED"}) approved via HITL Gate${afterNote}. Issue moved to Done and OTA release unlocked.`
+    );
+    return {
+      statusCode: 200,
+      body: JSON.stringify({ transitioned: true, status: "Done", issueKey: payload.issueKey }),
+    };
+  }
+
+  // Step 2 Regression Alert -> create new Jira Bug ticket
+  const projectKey = process.env.JIRA_PROJECT_KEY || "QNX";
   const safetyProc = payload.metrics?.safety_proc || payload.safety_proc || "safety_cluster";
   const maxLatency = payload.metrics?.max_latency_us ?? payload.max_latency_us ?? 49600;
   const deadlineUs = payload.metrics?.deadline_us ?? payload.deadline_us ?? 16000;
@@ -62,29 +116,12 @@ export async function approveQnxPolicy({ issueKey, proposalId }) {
   }
 
   if (issueKey) {
-    await api.asApp().requestJira(route`/rest/api/3/issue/${issueKey}/comment`, {
-      method: "POST",
-      headers: { Accept: "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({
-        body: {
-          type: "doc",
-          version: 1,
-          content: [
-            {
-              type: "paragraph",
-              content: [
-                {
-                  type: "text",
-                  text: `✅ QNX-Gate Policy (${proposalId || "VERIFIED"}) approved via Rovo/Jira. Real-time safety deadline restored; OTA release unlocked.`,
-                },
-              ],
-            },
-          ],
-        },
-      }),
-    });
+    await transitionIssueToDone(
+      issueKey,
+      `✅ QNX-Gate Policy (${proposalId || "VERIFIED"}) approved via Rovo/Jira. Issue moved to Done and OTA release unlocked.`
+    );
   }
-  return { approved: true, issueKey, proposalId };
+  return { approved: true, status: "Done", issueKey, proposalId };
 }
 
 resolverDef.define("getTelemetry", async ({ context }) => {

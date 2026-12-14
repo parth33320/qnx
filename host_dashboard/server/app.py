@@ -31,7 +31,7 @@ from host_dashboard.server.optimizer import (
     analyze_telemetry,
     generate_ai_fix,
 )
-from host_dashboard.server.forge_bridge import notify_forge_webhook
+from host_dashboard.server.forge_bridge import notify_forge_webhook, notify_forge_approval
 from host_dashboard.server.audit_store import (
     save_proposal_trace,
     mark_proposal_approved,
@@ -142,7 +142,11 @@ async def inject_chaos(req: ChaosRequest):
         {"pid": 215, "name": sec[-1], "cpu_pct": 54.5, "priority": 20, "runmask": "0x01", "fault_mode": "mem_stream"},
     ]
     report = get_telemetry(req.profile)
-    report["forge_synced"] = await notify_forge_webhook(report)
+    issue_key = await notify_forge_webhook(report)
+    if issue_key:
+        st["jira_issue_key"] = issue_key
+    report["forge_synced"] = bool(issue_key)
+    report["jira_issue_key"] = issue_key
     return report
 
 
@@ -219,7 +223,7 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
 
 
 @app.post("/api/hitl/approve")
-def approve_hitl(req: ApproveRequest):
+async def approve_hitl(req: ApproveRequest):
     prop = _PROPOSALS.pop(req.proposal_id, None)
     if not prop:
         return {"status": "ERROR", "detail": "Proposal not found"}
@@ -231,11 +235,11 @@ def approve_hitl(req: ApproveRequest):
 
     deploy_to_prod_vm(
         {
-            'target_pid': fix.get('target_pid', 204),
-            'new_priority': fix.get('new_priority', 10),
-            'contender_priority': fix.get('new_priority', 10),
-            'contender_core': 2 if str(fix.get('cpu_runmask', '0x02')).lower() in ('0x04', '0x4') else 1,
-            'aps_budget_pct': fix.get('aps_budget_pct', 25),
+            "target_pid": fix.get("target_pid", 204),
+            "new_priority": fix.get("new_priority", 10),
+            "contender_priority": fix.get("new_priority", 10),
+            "contender_core": 2 if str(fix.get("cpu_runmask", "0x02")).lower() in ("0x04", "0x4") else 1,
+            "aps_budget_pct": fix.get("aps_budget_pct", 25),
         },
         float(st["deadline_us"]),
     )
@@ -252,7 +256,18 @@ def approve_hitl(req: ApproveRequest):
     st["fault_injected"] = False
     st["max_latency_us"] = prop["verified_latency_us"]
     mark_proposal_approved(req.proposal_id)
-    return get_telemetry(prop["profile"])
+
+    jira_issue_key = st.pop("jira_issue_key", None)
+    jira_done = await notify_forge_approval(
+        issue_key=jira_issue_key,
+        proposal_id=req.proposal_id,
+        profile=prop["profile"],
+        after_latency_us=prop["verified_latency_us"],
+    )
+    report = get_telemetry(prop["profile"])
+    report["jira_issue_key"] = jira_issue_key
+    report["jira_transitioned_done"] = jira_done
+    return report
 
 
 @app.get("/api/audit-log")

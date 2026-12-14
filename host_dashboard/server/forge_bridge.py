@@ -1,9 +1,10 @@
 """
 forge_bridge.py - Optional Atlassian Forge Webtrigger emitter for Codegeist 2026.
+Creates a Jira Bug on Step 2 regression and transitions it to Done on Step 4 HITL approval.
 When JIRA_WEBHOOK_URL is unset, all calls are no-ops so QNX judges need zero Atlassian setup.
 """
 import os
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 import httpx
 
 
@@ -33,13 +34,47 @@ def build_forge_incident_payload(telemetry: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-async def notify_forge_webhook(telemetry: Dict[str, Any]) -> bool:
-    """Sends QNX regression context to Atlassian Forge webtrigger if JIRA_WEBHOOK_URL is configured."""
+async def notify_forge_webhook(telemetry: Dict[str, Any]) -> Optional[str]:
+    """Sends QNX regression context to Atlassian Forge webtrigger and returns created Jira issueKey."""
     webhook_url = os.environ.get("JIRA_WEBHOOK_URL", "").strip()
     if not webhook_url:
-        return False
+        return None
 
     payload = build_forge_incident_payload(telemetry)
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.post(webhook_url, json=payload)
+            if resp.status_code >= 300:
+                return None
+            try:
+                data = resp.json()
+                if isinstance(data, dict) and data.get("issueKey"):
+                    return str(data["issueKey"])
+            except Exception:
+                pass
+            return "SYNCED"
+    except Exception:
+        return None
+
+
+async def notify_forge_approval(
+    issue_key: Optional[str],
+    proposal_id: str,
+    profile: str,
+    after_latency_us: int,
+) -> bool:
+    """Notifies Forge webtrigger on Step 4 HITL approval to transition the Jira issue to Done."""
+    webhook_url = os.environ.get("JIRA_WEBHOOK_URL", "").strip()
+    if not webhook_url or not issue_key or issue_key == "SYNCED":
+        return False
+
+    payload = {
+        "event": "QNX_POLICY_APPROVED",
+        "issueKey": issue_key,
+        "proposalId": proposal_id,
+        "profile": profile,
+        "after_latency_us": int(after_latency_us),
+    }
     try:
         async with httpx.AsyncClient(timeout=8.0) as client:
             resp = await client.post(webhook_url, json=payload)

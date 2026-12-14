@@ -78,3 +78,31 @@ def test_forge_manifest_and_handler_structure():
     # Verify JS handlers match manifest function keys
     assert "export async function onQnxWebhook" in handler
     assert "export async function approveQnxPolicy" in handler
+
+
+def test_integration_hitl_approval_transitions_jira_to_done():
+    """INTEGRATION: Step 2 saves Jira issueKey and Step 4 HITL approval posts QNX_POLICY_APPROVED to move it to Done."""
+    from host_dashboard.server.app import app
+
+    client = TestClient(app)
+    posted_payloads = []
+
+    async def fake_post(self, url, json=None, **kwargs):
+        posted_payloads.append(json)
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"issueKey": "QNX-777"}
+        return resp
+
+    with patch.dict(os.environ, {"JIRA_WEBHOOK_URL": "https://atlassian.net"}), \
+         patch("httpx.AsyncClient.post", fake_post):
+        chaos = client.post("/api/chaos/inject", json={"profile": "automotive", "mode": "cpu_starvation"}).json()
+        assert chaos["jira_issue_key"] == "QNX-777"
+
+        opt = client.post("/api/optimize", json={"profile": "automotive", "ai_mode": "hybrid"}).json()
+        approved = client.post("/api/hitl/approve", json={"proposal_id": opt["proposal_id"]}).json()
+
+        assert approved["status"] == "APPROVED"
+        assert approved["jira_issue_key"] == "QNX-777"
+        assert approved["jira_transitioned_done"] is True
+        assert posted_payloads[-1]["event"] == "QNX_POLICY_APPROVED"
+        assert posted_payloads[-1]["issueKey"] == "QNX-777"
