@@ -42,10 +42,13 @@ def test_e2e_browser_multi_industry_and_trace_ui(tmp_path):
                 time.sleep(0.2)
         with pw.sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
-            page = browser.new_page()
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
             page.goto(f"http://127.0.0.1:{port}")
+            # Wait for JS init: workflow step-1 should be active
+            page.wait_for_selector("#step-1.active", timeout=10000)
             for prof in ["medical", "robotics", "aerospace"]:
                 page.select_option("#profile-select", prof)
+                page.wait_for_selector("#step-1.active", timeout=10000)
                 page.click("#btn-inject-chaos")
                 page.wait_for_selector("text=OTA BLOCKED")
                 page.click("#btn-ai-optimize")

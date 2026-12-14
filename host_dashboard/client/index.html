@@ -273,19 +273,19 @@
             </div>
             <div class="swimlanes" id="cpu-swimlanes"></div>
 
-            <!-- Visible Active Process Table (always visible for CEO/Engineer) -->
-            <div class="with-tip" style="margin: 14px 0;">
-              <span class="tip" data-tip="Active QNX Processes (pidin):&#10;• Process: Background workload competing with the safety loop.&#10;• PID: QNX Process ID handle targeted by the kernel policy.&#10;• CPU: Percentage of processor cycles consumed.&#10;• Prio: QNX scheduling priority (higher preempts lower).&#10;• Mask: CPU core runmask (0x01 = Core 0, 0x02 = Core 1).">?</span>
-              <div class="tm-table-wrap">
-                <table class="tm-table">
-                  <thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Prio</th><th>Mask</th></tr></thead>
-                  <tbody id="proc-list"></tbody>
-                </table>
-              </div>
-            </div>
+          </div>
+        </details>
 
-            <!-- Engineer Drill-Down Accordion -->
-            <details class="eng-drawer" id="eng-swimlane-drawer">
+        <!-- Visible Active Process Table (always visible for CEO/Engineer) -->
+        <div class="with-tip" style="margin: 14px 0;">
+          <span class="tip" data-tip="Active QNX Processes (pidin):&#10;• Process: Background workload competing with the safety loop.&#10;• PID: QNX Process ID handle targeted by the kernel policy.&#10;• CPU: Percentage of processor cycles consumed.&#10;• Prio: QNX scheduling priority (higher preempts lower).&#10;• Mask: CPU core runmask (0x01 = Core 0, 0x02 = Core 1).">?</span>
+          <div class="tm-table-wrap">
+            <table class="tm-table">
+              <thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Prio</th><th>Mask</th></tr></thead>
+              <tbody id="proc-list"></tbody>
+            </table>
+          </div>
+        </div>
 
         <div class="cta-stack">
           <div id="step1-actions" class="with-tip">
@@ -660,3 +660,4 @@
   </script>
 </body>
 </html>
+

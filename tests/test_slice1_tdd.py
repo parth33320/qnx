@@ -124,10 +124,13 @@ def test_e2e_browser_tracer_bullet():
 
         with playwright.sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
-            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            page = browser.new_page(viewport={"width": 1280, "height": 900})
             page.goto(base_url)
 
-            # Click the button directly (it should be visible after JS init)
+            # Wait for JS init: workflow step-1 should be active
+            page.wait_for_selector("#step-1.active", timeout=10000)
+
+            # Click the button directly (matches slice10 pattern - button should be visible after JS init)
             page.click("#btn-inject-chaos")
             page.wait_for_selector("text=OTA BLOCKED", timeout=10000)
 
