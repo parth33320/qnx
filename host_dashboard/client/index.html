@@ -734,10 +734,14 @@
       if (after === 0 || before / after >= 2) return after === 0 ? "much better" : `${Math.round(before / after)}× better`;
       return `${Math.round((1 - after / before) * 100)}% better`;
     }
-    function buildLineChart(times, deadline) {
+    function buildLineChart(times, deadline, live, sandbox) {
       const el = document.getElementById("line-chart");
       if (!times || !times.length) {
-        el.innerHTML = `<div class="lc-empty">The time of each check is not available for this view yet.<br>It appears after the next check on QNX.</div>`;
+        el.innerHTML = sandbox
+          ? `<div class="lc-empty">The fix passed the test on the sandbox QNX.<br>The 30 real checks appear here after you approve it.</div>`
+          : live
+          ? `<div class="lc-empty">QNX did not send the time of each check.<br>Please <b>restart the dashboard</b> (close it and run start-local.ps1 again),<br>so QNX gets the newest safety program.</div>`
+          : `<div class="lc-empty">The time of each check is not available for this view yet.</div>`;
         return;
       }
       const W = 300, H = 128, L = 34, R = 8, T = 10, B = 18;
@@ -823,7 +827,7 @@
       } else {
         const underPct = Math.max(1, 100 - ratioPct);
         headlineEl.textContent = lastFaultSnapshot
-          ? `${overText(Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100))} → now ${underPct}% below`
+          ? `Was ${overText(Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100))} → now ${underPct}% below`
           : `${underPct}% below the limit`;
         headlineEl.style.color = "var(--success)";
       }
@@ -835,7 +839,7 @@
       const ct = checkTimes(activeSnap, deadline, misses30, Boolean(data.qnx_live));
       if (ct.real) misses30 = ct.times.filter((t) => t > deadline).length;
       buildSingleWaffle(misses30, ct.times, deadline);
-      buildLineChart(ct.times, deadline);
+      buildLineChart(ct.times, deadline, Boolean(data.qnx_live), Boolean(activeSnap.fromSandbox && !ct.real));
       setChecksView(checksView);
       document.getElementById("checks-source").textContent = ct.real ? "30 real checks from QNX" : (data.qnx_live ? "" : "example pattern (demo)");
       const metCount = 30 - misses30;
@@ -1237,6 +1241,7 @@
             jitter_us: latestData?.qnx_live ? null : Math.round(Number(opt.after_latency_us) * 0.18),
             misses: 0,
             aps_headroom_pct: latestData?.qnx_live ? null : 82,
+            fromSandbox: true,
           };
           matrixView = "after";
           if (latestData) renderCeoVisuals(latestData);
