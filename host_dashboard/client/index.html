@@ -1038,6 +1038,14 @@
         });
       }
 
+      // Compute tooltip values for dumbbell markers
+      const deadlineMs = (data.deadline_us / 1000).toFixed(1);
+      const slowestMs = (data.max_latency_us / 1000).toFixed(2);
+      const slowestPct = Math.round((data.max_latency_us / data.deadline_us) * 100);
+      const wobbleMs = ((data.jitter_us || 0) / 1000).toFixed(2);
+      const wobblePct = Math.round(((data.jitter_us || 0) / data.deadline_us) * 100);
+      const cpuUsed = (data.contenders || []).reduce((sum, c) => sum + (c.cpu_pct || 0), 0);
+
       document.getElementById("dumbbell-stat").textContent = isBlocked ? "Over limit" : (verifiedAfterSnapshot ? "Fixed ✓" : "Under limit");
       document.getElementById("dumbbell-rows").innerHTML = rows.map(m => {
         const bPos = toTrackPct(m.bSla);
@@ -1052,7 +1060,7 @@
               <div class="db-meta"><span>${m.name}</span><span style="opacity:0.75;">${m.bSla > 100 ? "Too slow" : "OK"}</span></div>
               <div class="db-track">
                 <i class="db-limit" style="left:${slaLinePct}%"></i>
-                <div class="db-dot ${dotClass}" style="left:${bPos}%;"></div>
+                <div class="db-dot ${dotClass}" style="left:${bPos}%;" title="${m.name === 'P99 Latency' ? `${slowestMs} ms (${slowestPct}% of ${deadlineMs} ms limit)` : m.name === 'Preemption Jitter' ? `${wobbleMs} ms (${wobblePct}% of ${deadlineMs} ms limit)` : `${cpuUsed.toFixed(1)}% CPU used across active contenders`}"></div>
                 ${labelHtml}
               </div>
             </div>`;
@@ -1068,7 +1076,7 @@
               <div class="db-bar" style="left:${left}%;width:${width}%;"></div>
               <span class="db-val-left" style="left:${aPos}%;">${m.aSla}%</span>
               <div class="db-dot after" style="left:${aPos}%;" title="After Fix: ${m.aSla}% SLA"></div>
-              <div class="db-dot before" style="left:${bPos}%;" title="Before Fix: ${m.bSla}% SLA"></div>
+              <div class="db-dot before" style="left:${bPos}%;" title="${m.name === 'P99 Latency' ? `${slowestMs} ms (${slowestPct}% of ${deadlineMs} ms limit)` : m.name === 'Preemption Jitter' ? `${wobbleMs} ms (${wobblePct}% of ${deadlineMs} ms limit)` : `${cpuUsed.toFixed(1)}% CPU used across active contenders`}"></div>
               <span class="db-val-right" style="left:${bPos}%;">${m.bSla}%</span>
             </div>
           </div>`;
