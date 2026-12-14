@@ -44,11 +44,8 @@ def test_e2e_browser_multi_industry_and_trace_ui(tmp_path):
             browser = p.chromium.launch(headless=True)
             page = browser.new_page()
             page.goto(f"http://127.0.0.1:{port}")
-            # Wait for JS initialization on initial load
-            page.wait_for_selector("#btn-inject-chaos:visible", timeout=10000)
             for prof in ["medical", "robotics", "aerospace"]:
                 page.select_option("#profile-select", prof)
-                page.wait_for_selector("#btn-inject-chaos:visible", timeout=10000)
                 page.click("#btn-inject-chaos")
                 page.wait_for_selector("text=OTA BLOCKED")
                 page.click("#btn-ai-optimize")
