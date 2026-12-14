@@ -1,7 +1,7 @@
 #!/bin/sh
 DEADLINE_US=${1:-16000}
 ITERS=${2:-30}
-/tmp/safety_cluster "$DEADLINE_US" "$ITERS" &
+on -C 0 /tmp/safety_cluster "$DEADLINE_US" "$ITERS" &
 SPID=$!
 wait $SPID
 CPID=$(pidin -p chaos_workload -F "%a" 2>/dev/null | awk 'NR==2{print $1}')

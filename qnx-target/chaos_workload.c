@@ -11,6 +11,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <sched.h>
+#include <time.h>
 #include <sys/neutrino.h>
 
 int main(int argc, char *argv[]) {
@@ -41,10 +42,21 @@ int main(int argc, char *argv[]) {
             usleep(400);
         }
     } else {
-        /* Mode 1 (default cpu_burn): Sustained heavy compute loop */
+        /* Mode 1 (default cpu_burn): Sustained heavy compute loop.
+         * 50 ms busy bursts (longer than the 16 ms safety deadline) cause real
+         * misses on a shared core. The 1 ms rest lets a safety task start at
+         * any time, so start order does not matter. Runs for `seconds`. */
         volatile uint64_t spin = 0;
-        for (int s = 0; s < seconds * 800; s++) {
-            for (int i = 0; i < 1000000; i++) spin += i;
+        struct timespec t0, b0, now;
+        clock_gettime(CLOCK_MONOTONIC, &t0);
+        for (;;) {
+            clock_gettime(CLOCK_MONOTONIC, &b0);
+            do {
+                for (int i = 0; i < 10000; i++) spin += i;
+                clock_gettime(CLOCK_MONOTONIC, &now);
+            } while ((now.tv_sec - b0.tv_sec) * 1000000000LL + (now.tv_nsec - b0.tv_nsec) < 50000000LL);
+            if (now.tv_sec - t0.tv_sec >= seconds) break;
+            usleep(1000);
         }
     }
     return 0;
