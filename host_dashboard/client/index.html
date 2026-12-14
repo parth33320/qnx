@@ -185,6 +185,9 @@
         <span class="tip tip-down-right" data-tip="Audit &amp; Memory:&#10;• Skill Memory: Rules learned from past sandbox failures.&#10;• SQLite Audit Trail: Log of every latency fix and human approval.">?</span>
         <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 Audit &amp; Memory</button>
       </div>
+      <div class="nav-group">
+        <button type="button" id="tour-btn" class="pill-btn" onclick="QnxTour.start()" title="Show the step-by-step tour again">❓ Tutorial</button>
+      </div>
     </div>
   </nav>
   <main>
@@ -638,7 +641,7 @@
     async function runOptimize() {
       const btn = document.getElementById("btn-ai-optimize");
       btn.disabled = true;
-      btn.textContent = "⏳ Gemini 2.5 Flash Reasoning…";
+      btn.textContent = "⏳ AI is thinking…";
       setWorkflowStep(3, false);
       try {
         const r = await fetch("/api/optimize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), ai_mode: "hybrid" }) });
@@ -680,6 +683,203 @@
       await refreshObservability();
     }
     refresh();
+  </script>
+  <!-- Guided tutorial: greys out the page and highlights one part at a time. Replay with the "Tutorial" button. -->
+  <style>
+    .tour-dim { position: fixed; z-index: 10000; background: rgba(2, 6, 23, 0.76); transition: all .25s ease; }
+    .tour-ring { position: fixed; z-index: 10001; border-radius: 14px; transition: all .25s ease;
+      box-shadow: 0 0 0 3px var(--primary), 0 0 26px 4px color-mix(in oklab, var(--primary) 55%, transparent); }
+    .tour-ring.tour-action { pointer-events: none; animation: tour-pulse 1.3s ease-in-out infinite; }
+    @keyframes tour-pulse { 50% { box-shadow: 0 0 0 5px var(--amber), 0 0 36px 10px color-mix(in oklab, var(--amber) 60%, transparent); } }
+    .tour-card { position: fixed; z-index: 10002; width: min(390px, calc(100vw - 24px)); background: var(--card); color: var(--foreground);
+      border: 1px solid var(--primary); border-radius: 16px; padding: 18px 18px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
+      font-size: 15px; line-height: 1.5; transition: top .25s ease, left .25s ease; }
+    .tour-card h4 { margin: 0 0 6px; font-size: 18px; }
+    .tour-card p { margin: 0 0 12px; }
+    .tour-count { font-size: 12px; color: var(--muted-foreground); margin-bottom: 4px; }
+    .tour-do { background: color-mix(in oklab, var(--amber) 20%, transparent); border: 1px solid var(--amber); border-radius: 10px;
+      padding: 8px 10px; font-weight: 700; margin-bottom: 12px; }
+    .tour-nav { display: flex; gap: 8px; align-items: center; }
+    .tour-nav .tour-space { flex: 1; }
+    .tour-nav button { font: inherit; font-size: 14px; font-weight: 700; border-radius: 10px; padding: 8px 14px; cursor: pointer;
+      border: 1px solid var(--border); background: transparent; color: var(--foreground); }
+    .tour-nav .tour-next { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    .tour-nav .tour-quit { border: none; color: var(--muted-foreground); font-weight: 600; padding: 8px 2px; }
+    .tour-wait { font-size: 13px; color: var(--muted-foreground); }
+    #tour-btn { border-color: var(--primary); }
+  </style>
+  <script>
+    const QnxTour = (() => {
+      const $ = (s) => document.querySelector(s);
+      const shown = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+      const isBlocked = () => shown($("#btn-ai-optimize"));
+      const isSafe = () => shown($("#gate-card")) && $("#gate-badge").classList.contains("status-ok");
+
+      const steps = [
+        { title: "Welcome! 👋",
+          text: "This short tour shows you how to use QNX-Gate. The screen goes grey, and only the part we talk about lights up. Click Next to go on." },
+        { target: "#qnx-badge", title: "Real or pretend?",
+          text: "“QNX 8.0 QEMU Live” = the numbers come from a real QNX computer. “QNX 8.0 Twin” = pretend numbers (no QNX connected)." },
+        { target: "#workflow-rail", title: "The 4 steps",
+          text: "The demo has 4 steps. The bright step is where you are now." },
+        { target: ["#gate-badge", "#lat-val", "#deadline-val"], title: "Green or red",
+          text: "The big number = how late the safety program was, at worst. 1,000 µs = 1 millisecond. It must stay below the limit written under it. Green = safe to send the update. Red = blocked." },
+        { target: "#waffle-panel", title: "30 safety checks",
+          text: "Each square is one check of the safety program. Green square = on time. Red square = late." },
+        { target: ".tm-table-wrap", title: "Busy programs",
+          text: "Other programs that use the computer. Prio = how important a program is (bigger = more important). Mask = which CPU core it runs on (0x01 = core 0, 0x02 = core 1)." },
+        { target: "#btn-inject-chaos", action: true, done: isBlocked, title: "Your turn: break it ⚡",
+          text: "This sends a bad update. It makes core 0 very busy, like a heavy AI camera program.",
+          doText: "Click the glowing button “Deploy Buggy OTA”." },
+        { target: ["#gate-badge", "#lat-val", "#deadline-val"], needs: isBlocked, title: "Blocked! 🔴",
+          text: "The safety program was late, so the gate turned red and blocked the update. The big number is now above the limit." },
+        { target: "#btn-ai-optimize", action: true, done: () => shown($("#hitl-card")), title: "Your turn: let the AI fix it ✨",
+          text: "The AI looks for a fix. It tests each idea on a second QNX computer (the “sandbox”), not on the real one.",
+          doText: "Click the glowing button “AI Tune & Verify”. Then wait a few seconds." },
+        { target: "#ai-diff", title: "What the AI tried",
+          text: "Each line is one try, measured on the sandbox QNX. ⚠️ = still too slow. ✅ = fast enough." },
+        { target: "#spec-grid", title: "The proposed fix",
+          text: "Runmask = the core the busy program moves to. Prio = its new importance. Nothing has changed on the real computer yet." },
+        { id: "approve", target: "#hitl-approve-btn", action: true, done: isSafe, title: "Your turn: approve ✓",
+          text: "A human must say yes before the fix is used. That human is you!",
+          doText: "Click the glowing button “Approve & Unlock”." },
+        { target: ["#gate-badge", "#lat-val", "#deadline-val"], needs: () => approved && isSafe(), title: "Safe again! 🟢",
+          text: "The fix now runs on the real QNX computer, and the safety program is on time again." },
+        { target: "#tour-btn", title: "That’s it! 🎉",
+          text: "You ran the whole demo. Click this “Tutorial” button any time to see the tour again." },
+      ];
+
+      let idx = -1, timer = null, advancing = false, ui = null, approved = false;
+
+      function sels(step) { return [].concat(step.target || []); }
+      function rectOf(step) {
+        let r = null;
+        for (const s of sels(step)) {
+          const el = $(s);
+          if (!shown(el)) continue;
+          const b = el.getBoundingClientRect();
+          r = r ? { left: Math.min(r.left, b.left), top: Math.min(r.top, b.top), right: Math.max(r.right, b.right), bottom: Math.max(r.bottom, b.bottom) }
+                : { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+        }
+        return r;
+      }
+      function usable(step) {
+        if (step.target && !rectOf(step)) return false;
+        if (step.needs && !step.needs()) return false;
+        if (step.action && step.done && step.done()) return false;
+        return true;
+      }
+
+      function build() {
+        const mk = (cls) => { const d = document.createElement("div"); d.className = cls; document.body.appendChild(d); return d; };
+        ui = { dims: [mk("tour-dim"), mk("tour-dim"), mk("tour-dim"), mk("tour-dim")], ring: mk("tour-ring"), card: mk("tour-card") };
+        ui.card.setAttribute("role", "dialog");
+        ui.card.setAttribute("aria-live", "polite");
+      }
+      function box(el, l, t, w, h) { Object.assign(el.style, { left: l + "px", top: t + "px", width: Math.max(0, w) + "px", height: Math.max(0, h) + "px" }); }
+
+      function place() {
+        if (!ui || idx < 0) return;
+        const step = steps[idx], W = window.innerWidth, H = window.innerHeight, pad = 8;
+        const raw = step.target ? rectOf(step) : null;
+        const card = ui.card, cw = card.offsetWidth, ch = card.offsetHeight;
+        if (!raw) {
+          box(ui.dims[0], 0, 0, W, H); [1, 2, 3].forEach((k) => box(ui.dims[k], 0, 0, 0, 0));
+          ui.ring.style.display = "none";
+          card.style.left = (W - cw) / 2 + "px"; card.style.top = Math.max(12, (H - ch) / 2) + "px";
+          return;
+        }
+        const r = { left: raw.left - pad, top: raw.top - pad, right: raw.right + pad, bottom: raw.bottom + pad };
+        box(ui.dims[0], 0, 0, W, r.top);
+        box(ui.dims[1], 0, r.bottom, W, H - r.bottom);
+        box(ui.dims[2], 0, r.top, r.left, r.bottom - r.top);
+        box(ui.dims[3], r.right, r.top, W - r.right, r.bottom - r.top);
+        ui.ring.style.display = "block";
+        box(ui.ring, r.left, r.top, r.right - r.left, r.bottom - r.top);
+        ui.ring.classList.toggle("tour-action", !!step.action);
+        let top = r.bottom + 14;
+        if (top + ch > H - 12) top = r.top - ch - 14;
+        if (top < 12) top = Math.min(H - ch - 12, Math.max(12, r.top + 12));
+        const left = Math.min(W - cw - 12, Math.max(12, (r.left + r.right) / 2 - cw / 2));
+        card.style.left = left + "px"; card.style.top = top + "px";
+      }
+
+      function render() {
+        const step = steps[idx], last = idx === steps.length - 1;
+        const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+        ui.card.innerHTML =
+          `<div class="tour-count">Step ${idx + 1} of ${steps.length}</div>` +
+          `<h4>${esc(step.title)}</h4><p>${esc(step.text)}</p>` +
+          (step.action ? `<div class="tour-do">👉 ${esc(step.doText)}</div>` : "") +
+          `<div class="tour-nav"><button type="button" class="tour-quit" data-t="quit">Close tour</button><span class="tour-space"></span>` +
+          (idx > 0 ? `<button type="button" data-t="back">Back</button>` : "") +
+          (step.action ? `<span class="tour-wait">Waiting for your click…</span><button type="button" data-t="skip">Skip</button>`
+                       : `<button type="button" class="tour-next" data-t="next">${last ? "Finish" : "Next"}</button>`) +
+          `</div>`;
+        ui.card.querySelectorAll("button[data-t]").forEach((b) => b.addEventListener("click", () => {
+          const t = b.dataset.t;
+          if (t === "quit") end(); else if (t === "back") go(idx - 1, -1); else go(idx + 1, 1);
+        }));
+        place();
+        const next = ui.card.querySelector(".tour-next");
+        if (next) next.focus({ preventScroll: true });
+      }
+
+      function go(n, dir) {
+        let k = n;
+        while (k >= 0 && k < steps.length && !usable(steps[k])) k += dir;
+        if (k >= steps.length) { end(); return; }
+        if (k < 0) return;
+        idx = k; advancing = false;
+        const first = sels(steps[idx]).map($).find(shown);
+        if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
+        render();
+      }
+
+      function tick() {
+        place();
+        const step = steps[idx];
+        if (step && step.action && step.done && step.done() && !advancing) {
+          advancing = true;
+          if (step.id === "approve") approved = true;
+          setTimeout(() => go(idx + 1, 1), 700);
+        }
+      }
+      function onKey(e) {
+        if (!ui) return;
+        if (e.key === "Escape") end();
+        else if (e.key === "ArrowRight" && !steps[idx].action) go(idx + 1, 1);
+        else if (e.key === "ArrowLeft") go(idx - 1, -1);
+      }
+
+      function start() {
+        end();
+        approved = false;
+        build();
+        window.addEventListener("resize", place);
+        window.addEventListener("scroll", place, true);
+        document.addEventListener("keydown", onKey);
+        timer = setInterval(tick, 250);
+        go(0, 1);
+      }
+      function end() {
+        if (!ui) return;
+        clearInterval(timer); timer = null;
+        window.removeEventListener("resize", place);
+        window.removeEventListener("scroll", place, true);
+        document.removeEventListener("keydown", onKey);
+        [...ui.dims, ui.ring, ui.card].forEach((el) => el.remove());
+        ui = null; idx = -1;
+        try { localStorage.setItem("qnxgate-tour-seen", "1"); } catch (e) {}
+      }
+
+      window.addEventListener("load", () => {
+        let seen = null;
+        try { seen = localStorage.getItem("qnxgate-tour-seen"); } catch (e) {}
+        if (!seen || /[?&]tour=1/.test(location.search)) setTimeout(start, 900);
+      });
+      return { start, end };
+    })();
   </script>
 </body>
 </html>
