@@ -156,6 +156,10 @@ Options: `-QnxImage <ifs.bin>`, `-DiskImage <disk.vmdk>` (default: `%USERPROFILE
 | Approve | the same fix runs on the main VM (port 2222) |
 | APS Headroom, Prio Inversions | not measured yet: shown as "—" |
 
+To see on QNX itself exactly what the dashboard got, open an SSH window and run
+`while :; do clear; cat /tmp/latest_probe.txt; sleep 1; done` (each dashboard check saves its result there).
+Running `/tmp/trace_collector.sh` by hand starts a separate test, so its numbers differ slightly.
+
 Only the **Automotive** scenario runs on real QNX. The other industries and the Blind Stress Test are marked *demo mode only*.
 
 **Gotchas on Windows**
