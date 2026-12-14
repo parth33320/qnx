@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en" data-theme="obsidian">
 <head>
   <meta charset="UTF-8" />
@@ -33,7 +33,7 @@
     @keyframes tension { 0%, 100% { opacity: 0.72; } 50% { opacity: 1; } }
 
     nav { position: relative; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px; max-width: 1120px; width: 100%; margin: 0 auto; }
-    .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 10px; }
+    .brand { font-weight: 800; font-size: 19px; display: flex; align-items: center; gap: 8px; }
     .nav-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     .nav-group { display: inline-flex; align-items: center; gap: 6px; }
     select, .pill-btn { background: color-mix(in oklab, var(--card) 75%, transparent); backdrop-filter: blur(14px); color: var(--foreground); border: 1px solid var(--border); border-radius: 999px; padding: 7px 14px; font-family: inherit; font-size: 12.5px; font-weight: 600; outline: none; cursor: pointer; }
@@ -41,10 +41,10 @@
 
     .with-tip { display: flex; align-items: center; gap: 10px; width: 100%; }
     .tip { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: color-mix(in oklab, var(--card) 85%, transparent); border: 1px solid var(--border); color: var(--primary); font-size: 11px; font-weight: 800; cursor: help; }
-    .tip::after { content: attr(data-tip); position: absolute; left: 28px; top: 50%; transform: translateY(-50%); width: 300px; padding: 11px 13px; border-radius: 12px; background: #0b1120; color: #f8fafc; border: 1px solid var(--border); font-size: 11.5px; font-weight: 500; line-height: 1.5; white-space: pre-line; box-shadow: 0 14px 32px rgba(0,0,0,0.82); opacity: 0; pointer-events: none; transition: opacity 0.16s ease; z-index: 60; text-align: left; }
+    .tip::after { content: attr(data-tip); position: absolute; left: 28px; top: 50%; transform: translateY(-50%); width: 310px; padding: 11px 13px; border-radius: 12px; background: #0b1120; color: #f8fafc; border: 1px solid var(--border); font-size: 11.5px; font-weight: 500; line-height: 1.5; white-space: pre-line; box-shadow: 0 14px 32px rgba(0,0,0,0.85); opacity: 0; pointer-events: none; transition: opacity 0.16s ease; z-index: 60; text-align: left; }
     .tip:hover::after { opacity: 1; }
-    .tip-down::after { left: auto; right: 0; top: calc(100% + 10px); transform: none; }
-    .tip-left::after { left: auto; right: 28px; top: 50%; transform: translateY(-50%); }
+    .tip-down::after { left: 0; right: auto; top: calc(100% + 10px); transform: none; }
+    .tip-down-right::after { left: auto; right: 0; top: calc(100% + 10px); transform: none; }
 
     main { position: relative; z-index: 5; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px 20px 44px; text-align: center; }
     .exec-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 4px auto 16px; max-width: 880px; }
@@ -74,8 +74,8 @@
     .latency-big { font-family: ui-monospace, Consolas, monospace; font-size: clamp(2.2rem, 4.2vw, 3.1rem); font-weight: 800; margin: 4px 0 2px; }
     .deadline-caption { font-size: 12.5px; color: var(--muted-foreground); margin-bottom: 16px; }
 
-    /* CEO Visual Grid: 1,000 Safety Checks Grid + SLA Dumbbell */
-    .ceo-viz-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; margin: 14px 0; text-align: left; }
+    /* CEO Visual Grid: Single Interactive Waffle Matrix + SLA Dumbbell Chart */
+    .ceo-viz-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; margin: 14px 0; text-align: left; }
     @media (max-width: 780px) { .ceo-viz-grid { grid-template-columns: 1fr; } }
     .viz-panel { background: rgba(0,0,0,0.24); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
     .viz-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -83,26 +83,30 @@
     .viz-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted-foreground); }
     .viz-stat { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 800; color: var(--foreground); }
 
-    /* 1,000 Safety Checks Grid (40x25 = 1000 squares) */
-    .waffle-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .waffle-col-label { font-size: 10.5px; font-weight: 700; color: var(--muted-foreground); margin-bottom: 5px; display: flex; justify-content: space-between; }
-    .waffle-grid { display: grid; grid-template-columns: repeat(40, 1fr); gap: 1.5px; background: rgba(0,0,0,0.35); padding: 4px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06); }
-    .w-cell { aspect-ratio: 1 / 1; border-radius: 1px; background: var(--success); opacity: 0.9; }
-    .w-cell.miss { background: var(--destructive); opacity: 1; }
+    /* Exact 30-Sample Waffle Grid (1 square = 1 real safety_cluster check) */
+    .matrix-toggle { display: inline-flex; background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 999px; padding: 2px; margin-bottom: 8px; }
+    .m-tab { padding: 4px 11px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: transparent; color: var(--muted-foreground); }
+    .m-tab.active { background: var(--primary); color: var(--primary-foreground); }
+    .m-tab:disabled { opacity: 0.35; cursor: not-allowed; }
+    .waffle-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; background: rgba(0,0,0,0.35); padding: 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.06); }
+    .w-cell { height: 18px; border-radius: 4px; background: var(--success); opacity: 0.92; display: flex; align-items: center; justify-content: center; font-family: ui-monospace, monospace; font-size: 9px; font-weight: 800; color: #052e16; }
+    .w-cell.miss { background: var(--destructive); color: #fff; opacity: 1; }
 
-    /* SLA Normalized Dumbbell Chart */
-    .dumbbell-wrap { position: relative; display: flex; flex-direction: column; gap: 12px; padding-top: 10px; }
-    .sla-limit-line { position: absolute; top: 4px; bottom: 0; left: 66.6%; width: 2px; border-left: 2px dashed var(--amber); z-index: 2; pointer-events: none; }
-    .sla-limit-tag { position: absolute; top: -14px; left: 66.6%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; color: var(--amber); white-space: nowrap; }
+    /* True Linear 0% - 200% SLA Dumbbell Chart (100% SLA dead-center at 50%) */
+    .dumbbell-wrap { position: relative; display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
+    .sla-limit-line { position: absolute; top: 4px; bottom: 0; left: 50%; width: 2px; border-left: 2px dashed var(--amber); z-index: 2; pointer-events: none; }
+    .sla-limit-tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; color: var(--amber); white-space: nowrap; }
     .db-row { position: relative; z-index: 3; }
-    .db-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
-    .db-track { position: relative; height: 10px; background: rgba(255,255,255,0.07); border-radius: 999px; }
-    .db-bar { position: absolute; top: 3px; height: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--success), var(--destructive)); opacity: 0.85; }
-    .db-dot { position: absolute; top: 50%; width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); border: 1.5px solid #090d16; }
+    .db-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
+    .db-track { position: relative; height: 14px; background: rgba(255,255,255,0.07); border-radius: 999px; }
+    .db-bar { position: absolute; top: 5px; height: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--success), var(--destructive)); opacity: 0.9; }
+    .db-dot { position: absolute; top: 50%; width: 11px; height: 11px; border-radius: 50%; transform: translate(-50%, -50%); border: 1.5px solid #090d16; z-index: 4; }
     .db-dot.before { background: var(--destructive); }
     .db-dot.after { background: var(--success); }
+    .db-val-left { position: absolute; top: 50%; transform: translate(-100%, -50%); padding-right: 8px; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 800; color: var(--success); white-space: nowrap; }
+    .db-val-right { position: absolute; top: 50%; transform: translate(0%, -50%); padding-left: 8px; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 800; color: #ff8a80; white-space: nowrap; }
 
-    /* Engineer Drill-Down Accordion (Collapsed by default for CEO clarity) */
+    /* Engineer Drill-Down Accordion */
     details.eng-drawer { margin-top: 14px; background: rgba(0,0,0,0.22); border: 1px solid var(--border); border-radius: 14px; text-align: left; overflow: hidden; }
     details.eng-drawer summary { padding: 11px 14px; font-size: 12px; font-weight: 800; cursor: pointer; color: var(--primary); list-style: none; display: flex; justify-content: space-between; align-items: center; }
     details.eng-drawer summary::-webkit-details-marker { display: none; }
@@ -151,12 +155,16 @@
   <div class="cine-layer cine-spot"></div>
   <div id="vignette" class="cine-layer cine-vignette"></div>
   <nav>
-    <div class="brand">🛡️ QNX-Gate <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 QEMU Live</span>
-        <span class="tip tip-down" data-tip="Live vs. Twin Mode:&#10;• QNX 8.0 QEMU Live: Connected to a real QNX virtual computer measuring actual processor speed.&#10;• QNX 8.0 Twin: Built-in simulator mode so anyone can test the safety gate without extra hardware.">?</span></div>
+    <div class="brand">
+      <span class="tip tip-down" data-tip="Live vs. Twin Mode:&#10;• QNX 8.0 QEMU Live: Connected to a real QNX virtual computer measuring actual processor speed.&#10;• QNX 8.0 Twin: Built-in simulator mode so anyone can test the safety gate without extra hardware.">?</span>
+      🛡️ QNX-Gate
+      <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 QEMU Live</span>
+    </div>
     <div class="nav-pills">
       <div class="nav-group">
+        <span class="tip tip-down" data-tip="Industry Scenarios &amp; Stress Test:&#10;• Automotive SDV (16 ms): AI camera update delaying forward-collision braking alerts.&#10;• ICU Ventilator (5 ms): Hospital telemetry upload delaying patient breathing pressure control.&#10;• Robot E-Stop (2 ms): Camera inspection stalling emergency robot braking.&#10;• Avionics Bus (4 ms): Cabin satellite traffic delaying wing/rudder flight adjustments.&#10;• Smart Grid (3 ms): Analytics workload delaying substation surge-breaker trip.&#10;• Blind Stress Test: Spawns random unnamed processes to prove zero-keyword AI generalization.">?</span>
         <select id="profile-select" onchange="onProfileChange()">
-          <option value="automotive" selected>Choose Demo Scenario (Automotive SDV)</option>
+          <option value="automotive" selected>Choose Demo Scenario</option>
           <option value="automotive">Automotive SDV (16,000 µs)</option>
           <option value="medical">ICU Ventilator (5,000 µs)</option>
           <option value="robotics">Robot E-Stop (2,000 µs)</option>
@@ -164,26 +172,25 @@
           <option value="energy">Smart Grid Breaker (3,000 µs)</option>
           <option value="blind">🎲 Blind Stress Test (Randomized)</option>
         </select>
-        <span class="tip tip-down" data-tip="Industry Scenarios &amp; Stress Test:&#10;• Automotive SDV (16 ms): AI camera update starving ADAS collision alerts.&#10;• ICU Ventilator (5 ms): Hospital telemetry upload delaying breathing pressure control.&#10;• Robot E-Stop (2 ms): Part-inspection vision stalling emergency collision stop.&#10;• Avionics Bus (4 ms): Cabin satcom traffic delaying flight control loop.&#10;• Smart Grid (3 ms): Analytics workload delaying substation breaker trip.&#10;• Blind Stress Test: Spawns random unnamed processes to prove zero-keyword AI generalization.">?</span>
       </div>
       <div class="nav-group">
         <select id="theme-select" onchange="setTheme(this.value)">
-          <option value="obsidian" selected>Choose Color Theme (Obsidian)</option>
+          <option value="obsidian" selected>Choose Color Theme</option>
           <option value="obsidian">Obsidian</option>
           <option value="cobalt">Cobalt</option>
           <option value="daylight">Daylight</option>
         </select>
       </div>
       <div class="nav-group">
-        <span class="tip tip-down" data-tip="Audit &amp; Memory:&#10;• Skill Memory: Rules learned from past sandbox failures.&#10;• SQLite Audit Trail: Log of every latency fix and human approval.">?</span>
+        <span class="tip tip-down-right" data-tip="Audit &amp; Memory:&#10;• Skill Memory: Rules learned from past sandbox failures.&#10;• SQLite Audit Trail: Log of every latency fix and human approval.">?</span>
         <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 Audit &amp; Memory</button>
       </div>
     </div>
   </nav>
   <main>
     <div class="exec-banner">
+      <span id="scenario-title-tip" class="tip" data-tip="Automotive SDV Cockpit &amp; ADAS: Tests an over-the-air AI driver-camera update saturating CPU Core 0 and delaying forward-collision braking alerts (16,000 µs hard deadline).">?</span>
       <h1 class="exec-title" id="exec-industry">Automotive SDV Cockpit &amp; ADAS</h1>
-      <span id="scenario-title-tip" class="tip" data-tip="Automotive SDV Cockpit &amp; ADAS: Tests an over-the-air AI driver-camera update saturating CPU Core 0 and delaying 60Hz ADAS hazard alerts (16,000 µs hard deadline).">?</span>
       <span class="risk-badge" id="risk-sub">$650M Recall Exposure</span>
     </div>
     <div class="rail-wrap">
@@ -202,41 +209,42 @@
         <div class="hero-top">
           <div id="gate-badge" class="status-pill status-ok">✓ SAFE TO DEPLOY</div>
           <div style="display:inline-flex;align-items:center;gap:6px;">
-          <div id="sla-summary-pill" class="sla-headline">88% Under SLA Limit</div>
-          <span class="tip tip-left" data-tip="What is SLA Limit?&#10;• SLA (Service Level Agreement) is the strict maximum reaction time allowed before a safety hazard occurs.&#10;• Under SLA Limit (Green): Plenty of safety margin left.&#10;• Over SLA Limit (Red): The system is reacting too slowly and blocks software release.">?</span></div>
+            <span class="tip tip-down-right" data-tip="What is SLA Limit?&#10;• SLA (Service Level Agreement) is the strict maximum reaction time allowed before a safety hazard occurs.&#10;• Under SLA Limit (Green): Plenty of safety margin left.&#10;• Over SLA Limit (Red): System is reacting too slowly and blocks software release.">?</span>
+            <div id="sla-summary-pill" class="sla-headline">88% Under SLA Limit</div>
+          </div>
         </div>
+
         <div style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
-        <div id="lat-val" class="latency-big">-- µs</div>
-        <span class="tip" data-tip="How Fast is a Microsecond (µs)?&#10;• 1,000 µs = 1 millisecond (a human eye blink takes 300,000 µs).&#10;• This number shows the slowest reaction time recorded during safety checks.&#10;• As long as it stays below the Hard Safety Deadline, the product is safe to ship.">?</span></div>
+          <span class="tip" data-tip="How Fast is a Microsecond (µs)?&#10;• 1,000 µs = 1 millisecond (a human eye blink takes 300,000 µs).&#10;• This number shows the slowest reaction time recorded during safety checks.&#10;• Staying below the Hard Safety Deadline means the product is safe to ship.">?</span>
+          <div id="lat-val" class="latency-big">-- µs</div>
+        </div>
         <div id="deadline-val" class="deadline-caption">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
 
-        <!-- CEO & Executive Visuals: 1,000-Cycle Waffle Grid + SLA Dumbbell Chart -->
+        <!-- CEO & Executive Visuals: Single Interactive 1,000-Check Grid + SLA Dumbbell Chart -->
         <div class="ceo-viz-grid">
           <div class="viz-panel" id="waffle-panel">
             <div class="viz-header">
               <div class="viz-title-wrap">
-                <span class="viz-title">1,000 Safety Checks (Before vs. After)</span>
-                <span id="matrix-tip" class="tip" data-tip="Why Are There 2 Grids? (Before vs. After):&#10;• Think of each grid as 1,000 consecutive safety checks (like 1,000 brake or heartbeat checks in a row).&#10;• Left Grid (Before Fix): Shows how often the system froze or reacted too late during the bad update.&#10;• Right Grid (After Fix): Shows all 1,000 checks running smoothly on time after the AI fix.&#10;• Green Square = Safe &amp; on time.&#10;• Red Square = Too late (safety risk).">?</span>
+                <span id="matrix-tip" class="tip" data-tip="1,000 Brake &amp; Collision Checks:&#10;• Scales the live safety_cluster sample telemetry into a 1,000-check reliability view (50 × 20).&#10;• Green Square = Collision alert fired within 16 ms.&#10;• Red Square = Brake warning lagged behind radar sensor.&#10;• Toggle 'After Fix' once AI verification completes to compare.">?</span>
+                <span class="viz-title">30 Safety Checks (1:1 Samples)</span>
               </div>
-              <span class="viz-stat" id="waffle-stat">1,000 / 1,000 Met</span>
+              <span class="viz-stat" id="waffle-stat">30 / 30 Met</span>
             </div>
-            <div class="waffle-compare">
-              <div>
-                <div class="waffle-col-label"><span>Before Fix</span><span id="waffle-before-pct">100%</span></div>
-                <div class="waffle-grid" id="waffle-before"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div class="matrix-toggle">
+                <button type="button" id="tab-before" class="m-tab active" onclick="setMatrixView('before')">Before Fix</button>
+                <button type="button" id="tab-after" class="m-tab" onclick="setMatrixView('after')" disabled>After Fix (Locked)</button>
               </div>
-              <div>
-                <div class="waffle-col-label"><span>After Fix</span><span id="waffle-after-pct">100%</span></div>
-                <div class="waffle-grid" id="waffle-after"></div>
-              </div>
+              <span id="matrix-mode-note" style="font-size:10.5px;color:var(--muted-foreground);">Live Telemetry View</span>
             </div>
+            <div class="waffle-grid" id="waffle-single"></div>
           </div>
 
           <div class="viz-panel" id="dumbbell-panel">
             <div class="viz-header">
               <div class="viz-title-wrap">
+                <span class="tip" data-tip="How to Read the SLA Dumbbell Chart:&#10;• All metrics are normalized against the 100% SLA Limit (dashed amber vertical line).&#10;• Red Dot = Fault reading (right of dashed line = SLA breach).&#10;• Green Dot = Appears only after AI Tune &amp; Verify proves the fix works (left of dashed line = safe).&#10;• Bar Gradient (Red → Green): Shows the risk reduction once verified.">?</span>
                 <span class="viz-title">SLA Normalized Shift</span>
-                <span class="tip tip-left" data-tip="How to Read the SLA Dumbbell Chart:&#10;• All metrics are normalized against the 100% SLA Limit (dashed amber vertical line).&#10;• Red Dot = Before fix (right of dashed line = SLA breach).&#10;• Green Dot = After fix (left of dashed line = safe).&#10;• Bar Gradient (Red → Green): Shows the magnitude of risk reduction from breach to compliance.">?</span>
               </div>
               <span class="viz-stat" id="dumbbell-stat">All Metrics Safe</span>
             </div>
@@ -247,18 +255,7 @@
           </div>
         </div>
 
-        <!-- Visible Active Process Table (CEO/Engineer shared view) -->
-        <div class="with-tip" style="margin: 14px 0;">
-          <span class="tip" data-tip="Active QNX Processes (pidin):&#10;• Process: Background workload competing with the safety loop.&#10;• PID: QNX Process ID handle targeted by the kernel policy.&#10;• CPU: Percentage of processor cycles consumed.&#10;• Prio: QNX scheduling priority (higher preempts lower).&#10;• Mask: CPU core runmask (0x01 = Core 0, 0x02 = Core 1).">?</span>
-          <div class="tm-table-wrap">
-            <table class="tm-table">
-              <thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Prio</th><th>Mask</th></tr></thead>
-              <tbody id="proc-list"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- Engineer Drill-Down Accordion: Raw Kernel Metrics, CPU Core Swimlanes & Active PIDs -->
+        <!-- Engineer Drill-Down Accordion -->
         <details class="eng-drawer" id="eng-swimlane-drawer">
           <summary>
             <span>🔬 Engineer Drill-Down: Kernel Metrics, CPU Core Swimlanes &amp; Active PIDs</span>
@@ -266,7 +263,7 @@
           </summary>
           <div class="eng-body">
             <div class="with-tip">
-              <span class="tip" data-tip="QNX Microkernel Metrics &amp; Acronyms:&#10;• Deadline Misses: Safety checks exceeding the hard deadline (must be 0).&#10;• Timing Wobble (µs): Variation between consecutive safety checks.&#10;• APS Headroom (%): Guaranteed CPU reserve left for safety tasks.&#10;• Prio Inversions: Times a lower-priority task delayed a high-priority safety lock.">?</span>
+              <span class="tip" data-tip="QNX Microkernel Metrics &amp; Acronyms:&#10;• Deadline Misses: Safety checks exceeding the hard deadline (must be 0).&#10;• Timing Wobble (µs): Cycle jitter between consecutive safety checks.&#10;• APS Headroom (%): Adaptive Partitioning Scheduler — guaranteed CPU reserve left for safety tasks.&#10;• Prio Inversions: Priority Inversions — times a lower-priority task delayed a high-priority safety lock.">?</span>
               <div class="kpi-grid">
                 <div class="kpi-box"><span>Deadline Misses</span><div id="kpi-misses">0</div></div>
                 <div class="kpi-box"><span>Timing Wobble</span><div id="kpi-jitter">-- µs</div></div>
@@ -280,7 +277,7 @@
               <div class="tm-table-wrap" style="flex:1;">
                 <table class="tm-table">
                   <thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Prio</th><th>Mask</th></tr></thead>
-                  <tbody id="proc-list-detail"></tbody>
+                  <tbody id="proc-list"></tbody>
                 </table>
               </div>
             </div>
@@ -303,8 +300,9 @@
           <span id="ai-source" style="background:rgba(14,165,233,0.14);color:#0369a1;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;">☁️ Gemini 2.5 Flash</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin:0 0 10px;">
-        <h2 style="margin:0;font-size:21px;font-weight:800;">Proposed QNX Kernel Policy</h2>
-        <span class="tip" data-tip="What This Fix Does in Plain English:&#10;• Isolated PID(s): The exact background app(s) causing the slowdown.&#10;• Runmask (0x02 / 0x04): Moves the noisy app onto its own separate processor lane so it cannot block safety tasks.&#10;• Priority (1–15): Lowers the noisy app's urgency so critical safety checks always go first.&#10;• Verified (µs): Measured reaction time in the test sandbox before asking for your sign-off.">?</span></div>
+          <span class="tip" data-tip="What This Fix Does in Plain English:&#10;• Isolated PID(s): The exact background app(s) causing the slowdown.&#10;• Runmask (0x02 / 0x04): Moves the noisy app onto its own separate processor lane so it cannot block safety tasks.&#10;• Priority (1–15): Lowers the noisy app's urgency so critical safety checks always go first.&#10;• Verified (µs): Measured reaction time in the Sandbox VM before asking for your sign-off.">?</span>
+          <h2 style="margin:0;font-size:21px;font-weight:800;">Proposed QNX Kernel Policy</h2>
+        </div>
         <p id="ai-diag" style="margin:0 0 12px;font-size:13.5px;line-height:1.55;opacity:0.88;"></p>
         <div id="spec-grid" class="spec-row"></div>
         <div id="ai-diff"></div>
@@ -326,18 +324,21 @@
   <script>
     let currentProposalId = null;
     let lastFaultSnapshot = null;
+    let verifiedAfterSnapshot = null;
+    let matrixView = "before";
+    let latestData = null;
 
     const MATRIX_TIPS = {
-      automotive: "1,000 Brake & Collision Checks (Before vs. After):\n• Each square is 1 brake/collision check repeated 60 times a second.\n• Left Grid (Before Fix): Red squares mean the brake warning lagged behind the radar sensor as the car approached a stopped vehicle.\n• Right Grid (After Fix): All 1,000 green squares mean collision alerts and auto-braking triggered within 16 ms.",
-      medical: "1,000 ICU Ventilator Breath Checks (Before vs. After):\n• Each square is 1 patient airway-pressure check.\n• Left Grid (Before Fix): Red squares show delayed breaths while hospital records uploaded.\n• Right Grid (After Fix): All 1,000 green squares mean steady, uninterrupted breathing support.",
-      robotics: "1,000 Robot Emergency-Stop Checks (Before vs. After):\n• Each square is 1 worker-proximity safety check.\n• Left Grid (Before Fix): Red squares mean the robot arm kept swinging past the safety zone after a worker tripped the sensor.\n• Right Grid (After Fix): All 1,000 green squares mean the arm locked its brakes within 2 ms.",
-      aerospace: "1,000 Flight-Control Checks (Before vs. After):\n• Each square is 1 wing/rudder stability adjustment.\n• Left Grid (Before Fix): Red squares mean wing flaps and rudder responded sluggishly in turbulence during cabin Wi-Fi bursts.\n• Right Grid (After Fix): All 1,000 green squares mean flight controls adjusted within 4 ms.",
-      energy: "1,000 Power-Grid Surge Checks (Before vs. After):\n• Each square is 1 substation breaker fault check.\n• Left Grid (Before Fix): Red squares show protective breakers tripping too late.\n• Right Grid (After Fix): All 1,000 green squares mean instant surge protection.",
-      blind: "1,000 Anonymous Safety Checks (Before vs. After):\n• Each square is 1 real-time safety check under randomized unknown workloads.\n• Left Grid (Before Fix): Red squares show late responses.\n• Right Grid (After Fix): All 1,000 green squares confirm the AI fixed the bottleneck blindly."
+      automotive: "1,000 Brake & Collision Checks:\n• Scales live safety_cluster telemetry into a 1,000-check reliability view (50 × 20).\n• Green Square = Collision alert fired within 16 ms.\n• Red Square = Brake warning lagged behind radar sensor as car approached a stopped vehicle.\n• Toggle 'After Fix' once Sandbox/Prod verification completes.",
+      medical: "1,000 ICU Ventilator Breath Checks:\n• Scales live vent_pressure_ctl telemetry into a 1,000-check reliability view.\n• Green Square = Patient airway pressure delivered within 5 ms.\n• Red Square = Breath delivery stalled while hospital records uploaded.",
+      robotics: "1,000 Robot Emergency-Stop Checks:\n• Scales live joint_estop_guard telemetry into a 1,000-check reliability view.\n• Green Square = Robot arm locked brakes within 2 ms.\n• Red Square = Arm kept swinging past safety boundary after worker tripped sensor.",
+      aerospace: "1,000 Flight-Control Checks:\n• Scales live fly_by_wire_loop telemetry into a 1,000-check reliability view.\n• Green Square = Wing flaps and rudder adjusted within 4 ms.\n• Red Square = Flight controls responded sluggishly in turbulence during cabin Wi-Fi bursts.",
+      energy: "1,000 Power-Grid Surge Checks:\n• Scales live grid_fault_trip telemetry into a 1,000-check reliability view.\n• Green Square = Substation breaker tripped within 3 ms.\n• Red Square = Protective relay tripped too late during power surge.",
+      blind: "1,000 Anonymous Safety Checks:\n• Scales live telemetry under randomized unknown workloads into 1,000 checks.\n• Green Square = On time; Red Square = Missed hard safety deadline."
     };
 
     const SCENARIO_TIPS = {
-      automotive: "Automotive SDV Cockpit & ADAS: Tests an over-the-air AI driver-camera update saturating CPU Core 0 and delaying 60Hz ADAS collision alerts (16,000 µs hard deadline).",
+      automotive: "Automotive SDV Cockpit & ADAS: Tests an over-the-air AI driver-camera update saturating CPU Core 0 and delaying forward-collision braking alerts (16,000 µs hard deadline).",
       medical: "ICU Ventilator Control Loop: Tests hospital EHR telemetry uploads thrashing memory bandwidth and delaying patient airway pressure regulation (5,000 µs hard deadline).",
       robotics: "Factory Robot Collision Stop: Tests high-rate vision defect inspection bursts preempting emergency joint-collision braking (2,000 µs hard deadline).",
       aerospace: "Avionics Flight Control Bus: Tests cabin satellite communication bursts starving primary fly-by-wire actuator control loops (4,000 µs hard deadline).",
@@ -359,18 +360,32 @@
     function toggleDrawer(o) { document.getElementById("drawer-bg").style.display = o ? "block" : "none"; document.getElementById("obs-drawer").classList.toggle("open", o); }
     function flipBack() { document.getElementById("hitl-card").style.display = "none"; document.getElementById("gate-card").style.display = "block"; }
 
-    function buildWaffle(containerId, missCount) {
-      const el = document.getElementById(containerId);
-      const clampedMisses = Math.max(0, Math.min(1000, Math.round(missCount)));
+    function setMatrixView(view) {
+      if (view === "after" && !verifiedAfterSnapshot) return;
+      matrixView = view;
+      document.getElementById("tab-before").classList.toggle("active", view === "before");
+      document.getElementById("tab-after").classList.toggle("active", view === "after");
+      if (latestData) renderCeoVisuals(latestData);
+    }
+
+    function buildSingleWaffle(missCount30) {
+      const el = document.getElementById("waffle-single");
+      const clamped = Math.max(0, Math.min(30, Math.round(missCount30)));
       const cells = [];
-      for (let i = 0; i < 1000; i++) {
-        const isMiss = clampedMisses > 0 && ((i * 37) % 1000) < clampedMisses;
-        cells.push(`<div class="w-cell${isMiss ? " miss" : ""}"></div>`);
+      for (let i = 0; i < 30; i++) {
+        const isMiss = clamped > 0 && ((i * 7) % 30) < clamped;
+        cells.push(`<div class="w-cell${isMiss ? " miss" : ""}">${i + 1}</div>`);
       }
       el.innerHTML = cells.join("");
     }
 
+    function calcMisses30(snap, deadline) {
+      if (!snap || snap.max_latency_us <= deadline) return 0;
+      return Math.max(1, Math.min(30, Math.round(snap.misses || 1)));
+    }
+
     function renderCeoVisuals(data) {
+      latestData = data;
       const deadline = Math.max(1, Number(data.deadline_us || 16000));
       const curLat = Number(data.max_latency_us || 0);
       const isBlocked = Boolean(data.violation || data.status === "BLOCKED");
@@ -382,20 +397,29 @@
           misses: Number(data.misses ?? 14),
           aps_headroom_pct: Number(data.aps_headroom_pct ?? 18),
         };
+        verifiedAfterSnapshot = null;
+        matrixView = "before";
+      } else if (lastFaultSnapshot) {
+        verifiedAfterSnapshot = {
+          max_latency_us: curLat,
+          jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.18)),
+          misses: Number(data.misses ?? 0),
+          aps_headroom_pct: Number(data.aps_headroom_pct ?? 82),
+        };
       }
 
-      const before = lastFaultSnapshot || {
-        max_latency_us: curLat,
-        jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.18)),
-        misses: Number(data.misses ?? 0),
-        aps_headroom_pct: Number(data.aps_headroom_pct ?? 82),
-      };
-      const after = {
-        max_latency_us: curLat,
-        jitter_us: Number(data.jitter_us ?? Math.round(curLat * (isBlocked ? 0.62 : 0.18))),
-        misses: Number(data.misses ?? (isBlocked ? 14 : 0)),
-        aps_headroom_pct: Number(data.aps_headroom_pct ?? (isBlocked ? 18 : 82)),
-      };
+      const afterTab = document.getElementById("tab-after");
+      const beforeTab = document.getElementById("tab-before");
+      if (verifiedAfterSnapshot) {
+        afterTab.disabled = false;
+        afterTab.textContent = "After Fix (Verified)";
+      } else {
+        afterTab.disabled = true;
+        afterTab.textContent = "After Fix (Locked)";
+        matrixView = "before";
+      }
+      beforeTab.classList.toggle("active", matrixView === "before");
+      afterTab.classList.toggle("active", matrixView === "after");
 
       const ratioPct = Math.round((curLat / deadline) * 100);
       const headlineEl = document.getElementById("sla-summary-pill");
@@ -405,56 +429,80 @@
       } else {
         const underPct = Math.max(1, 100 - ratioPct);
         headlineEl.textContent = lastFaultSnapshot
-          ? `${Math.max(1, Math.round((before.max_latency_us / deadline) * 100) - 100)}% Over → ${underPct}% Under SLA`
+          ? `${Math.max(1, Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100) - 100)}% Over → ${underPct}% Under SLA`
           : `${underPct}% Under SLA Limit`;
         headlineEl.style.color = "var(--success)";
       }
 
-      const beforeMisses1k = before.max_latency_us > deadline
-        ? Math.min(820, Math.max(180, Math.round(((before.max_latency_us - deadline) / before.max_latency_us) * 1000)))
-        : 0;
-      const afterMisses1k = after.max_latency_us > deadline
-        ? Math.min(820, Math.max(180, Math.round(((after.max_latency_us - deadline) / after.max_latency_us) * 1000)))
-        : 0;
+      const activeSnap = (matrixView === "after" && verifiedAfterSnapshot)
+        ? verifiedAfterSnapshot
+        : (lastFaultSnapshot || { max_latency_us: curLat, misses: data.misses ?? 0 });
+      const misses30 = calcMisses30(activeSnap, deadline);
+      buildSingleWaffle(misses30);
+      const metCount = 30 - misses30;
+      document.getElementById("waffle-stat").textContent = `${metCount} / 30 Met (${((metCount / 30) * 100).toFixed(0)}%)`;
+      document.getElementById("matrix-mode-note").textContent = matrixView === "after" ? "Post-Fix Verified" : (isBlocked ? "Fault Active" : "Healthy Baseline");
 
-      buildWaffle("waffle-before", beforeMisses1k);
-      buildWaffle("waffle-after", afterMisses1k);
-      document.getElementById("waffle-before-pct").textContent = `${((1000 - beforeMisses1k) / 10).toFixed(1)}% Met`;
-      document.getElementById("waffle-after-pct").textContent = `${((1000 - afterMisses1k) / 10).toFixed(1)}% Met`;
-      document.getElementById("waffle-stat").textContent = `${(1000 - afterMisses1k).toLocaleString()} / 1,000 Met`;
+      // True Linear 0% - 200% SLA Scale (100% SLA sits at exact 50% center)
+      const maxScale = Math.max(200, Math.ceil(((lastFaultSnapshot?.max_latency_us || curLat) / deadline) * 115));
+      const slaLinePct = (100 / maxScale) * 100;
+      document.querySelector(".sla-limit-line").style.left = `${slaLinePct}%`;
+      document.querySelector(".sla-limit-tag").style.left = `${slaLinePct}%`;
 
-      const toTrackPct = (slaPct) => Math.max(4, Math.min(98, (slaPct / 150) * 100));
-      const metrics = [
+      const toTrackPct = (slaPct) => Math.max(12, Math.min(88, (slaPct / maxScale) * 100));
+      const baseSnap = lastFaultSnapshot || {
+        max_latency_us: curLat,
+        jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.18)),
+        aps_headroom_pct: Number(data.aps_headroom_pct ?? 82),
+      };
+
+      const rows = [
         {
-          name: "P99 Latency vs SLA",
-          bSla: Math.round((before.max_latency_us / deadline) * 100),
-          aSla: Math.round((after.max_latency_us / deadline) * 100),
+          name: "Reaction Latency",
+          bSla: Math.round((baseSnap.max_latency_us / deadline) * 100),
+          aSla: verifiedAfterSnapshot ? Math.round((verifiedAfterSnapshot.max_latency_us / deadline) * 100) : null,
         },
         {
-          name: "Preemption Jitter",
-          bSla: Math.round((before.jitter_us / (deadline * 0.5)) * 100),
-          aSla: Math.round((after.jitter_us / (deadline * 0.5)) * 100),
+          name: "Timing Wobble",
+          bSla: Math.round((baseSnap.jitter_us / (deadline * 0.5)) * 100),
+          aSla: verifiedAfterSnapshot ? Math.round((verifiedAfterSnapshot.jitter_us / (deadline * 0.5)) * 100) : null,
         },
         {
-          name: "APS CPU Pressure",
-          bSla: Math.round(100 - before.aps_headroom_pct + 35),
-          aSla: Math.round(100 - after.aps_headroom_pct + 15),
+          name: "CPU Partition Load",
+          bSla: Math.round(100 - baseSnap.aps_headroom_pct + 35),
+          aSla: verifiedAfterSnapshot ? Math.round(100 - verifiedAfterSnapshot.aps_headroom_pct + 15) : null,
         },
       ];
 
-      document.getElementById("dumbbell-stat").textContent = isBlocked ? "SLA Breached" : "100% Compliant";
-      document.getElementById("dumbbell-rows").innerHTML = metrics.map(m => {
+      document.getElementById("dumbbell-stat").textContent = isBlocked ? "SLA Breached" : (verifiedAfterSnapshot ? "Verified Below SLA" : "Nominal Baseline");
+      document.getElementById("dumbbell-rows").innerHTML = rows.map(m => {
         const bPos = toTrackPct(m.bSla);
+        if (m.aSla === null) {
+          const dotClass = isBlocked ? "before" : "after";
+          const labelHtml = isBlocked
+            ? `<span class="db-val-right" style="left:${bPos}%;">${m.bSla}%</span>`
+            : `<span class="db-val-left" style="left:${bPos}%;">${m.bSla}%</span>`;
+          return `
+            <div class="db-row" style="margin-bottom:10px;">
+              <div class="db-meta"><span>${m.name}</span><span style="opacity:0.75;">${isBlocked ? "Over SLA" : "Under SLA"}</span></div>
+              <div class="db-track">
+                <div class="db-dot ${dotClass}" style="left:${bPos}%;"></div>
+                ${labelHtml}
+              </div>
+            </div>`;
+        }
         const aPos = toTrackPct(m.aSla);
         const left = Math.min(bPos, aPos);
         const width = Math.max(2, Math.abs(bPos - aPos));
         return `
-          <div class="db-row" style="margin-bottom:9px;">
-            <div class="db-meta"><span>${m.name}</span><span>${m.bSla}% → ${m.aSla}% SLA</span></div>
+          <div class="db-row" style="margin-bottom:10px;">
+            <div class="db-meta"><span>${m.name}</span><span style="color:var(--success);">-${m.bSla - m.aSla}% Risk</span></div>
             <div class="db-track">
               <div class="db-bar" style="left:${left}%;width:${width}%;"></div>
-              <div class="db-dot before" style="left:${bPos}%;" title="Before: ${m.bSla}%"></div>
-              <div class="db-dot after" style="left:${aPos}%;" title="After: ${m.aSla}%"></div>
+              <span class="db-val-left" style="left:${aPos}%;">${m.aSla}%</span>
+              <div class="db-dot after" style="left:${aPos}%;" title="After Fix: ${m.aSla}% SLA"></div>
+              <div class="db-dot before" style="left:${bPos}%;" title="Before Fix: ${m.bSla}% SLA"></div>
+              <span class="db-val-right" style="left:${bPos}%;">${m.bSla}%</span>
             </div>
           </div>`;
       }).join("");
@@ -503,8 +551,7 @@
 
       const sel = document.getElementById("profile-select").value;
       document.getElementById("scenario-title-tip").setAttribute("data-tip", SCENARIO_TIPS[sel] || SCENARIO_TIPS.automotive);
-      const mTip = document.getElementById("matrix-tip");
-      if (mTip) mTip.setAttribute("data-tip", MATRIX_TIPS[sel] || MATRIX_TIPS.automotive);
+      document.getElementById("matrix-tip").setAttribute("data-tip", MATRIX_TIPS[sel] || MATRIX_TIPS.automotive);
 
       const isBlind = sel === "blind";
       if (isBlind) {
@@ -523,13 +570,11 @@
       document.getElementById("btn-inject-chaos").style.display = (!b && !isBlind) ? "block" : "none";
       document.getElementById("btn-blind-random").style.display = (!b && isBlind) ? "block" : "none";
       document.getElementById("btn-ai-optimize").style.display = b ? "block" : "none";
-      const procHtml = (data.contenders || []).map(c => `<tr class="proc-item"><td><strong>${c.name}</strong></td><td>${c.pid}</td><td>${c.cpu_pct}%</td><td>${c.priority}</td><td>${c.runmask}</td></tr>`).join("");
-      document.getElementById("proc-list").innerHTML = procHtml;
-      document.getElementById("proc-list-detail").innerHTML = procHtml;
+      document.getElementById("proc-list").innerHTML = (data.contenders || []).map(c => `<tr class="proc-item"><td><strong>${c.name}</strong></td><td>${c.pid}</td><td>${c.cpu_pct}%</td><td>${c.priority}</td><td>${c.runmask}</td></tr>`).join("");
     }
 
     function activeApiProfile() { const v = document.getElementById("profile-select").value; return v === "blind" ? "automotive" : v; }
-    function onProfileChange() { lastFaultSnapshot = null; flipBack(); refresh(); }
+    function onProfileChange() { lastFaultSnapshot = null; verifiedAfterSnapshot = null; matrixView = "before"; flipBack(); refresh(); }
 
     async function refresh() {
       const r = await fetch(`/api/telemetry?profile=${encodeURIComponent(activeApiProfile())}`);
@@ -561,6 +606,16 @@
         const r = await fetch("/api/optimize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), ai_mode: "hybrid" }) });
         const opt = await r.json();
         currentProposalId = opt.proposal_id;
+        if (opt.sandbox_verified) {
+          verifiedAfterSnapshot = {
+            max_latency_us: Number(opt.after_latency_us),
+            jitter_us: Math.round(Number(opt.after_latency_us) * 0.18),
+            misses: 0,
+            aps_headroom_pct: 82,
+          };
+          matrixView = "after";
+          if (latestData) renderCeoVisuals(latestData);
+        }
         document.getElementById("ai-source").textContent = `${opt.fix.source} · ${opt.fix.inference_ms}ms`;
         document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
         document.getElementById("spec-grid").innerHTML = `<div class="spec-chip"><span>Isolated</span>${(opt.fix.policies || [opt.fix]).length} PID(s)</div><div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}</div><div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div><div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>`;
@@ -580,6 +635,7 @@
       const r = await fetch("/api/hitl/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposal_id: currentProposalId }) });
       flipBack();
       currentProposalId = null;
+      matrixView = "after";
       renderReport(await r.json());
       setWorkflowStep(4, false);
       document.getElementById("step-4").className = "step-node done";

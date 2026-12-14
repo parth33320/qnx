@@ -134,7 +134,8 @@ async def inject_chaos(req: ChaosRequest):
     sec = cfg.get("secondary_procs", ["ota_pkg_unpacker", "telemetry_logger"])
     st["fault_injected"] = True
     start_qnx_chaos(priority=24, seconds=120, mode=st.get("workload_mode", "cpu_burn"))
-    st["max_latency_us"] = int(st["deadline_us"] * 1.45)
+    multipliers = {"automotive": 1.45, "medical": 1.72, "robotics": 2.15, "aerospace": 1.60, "energy": 1.85}
+    st["max_latency_us"] = int(st["deadline_us"] * multipliers.get(st["profile"], 1.55))
     st["contenders"] = [
         {"pid": 204, "name": cfg["contender_proc"], "cpu_pct": 95.4, "priority": 24, "runmask": "0x01", "fault_mode": st["workload_mode"]},
         {"pid": 209, "name": sec[0], "cpu_pct": 68.0, "priority": 22, "runmask": "0x01", "fault_mode": "priority_inversion"},
