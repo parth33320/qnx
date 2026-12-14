@@ -80,7 +80,12 @@ def parse_safety_cluster_output(stdout: str, deadline_us: float) -> Optional[Dic
                 data = json.loads(line)
                 p99 = float(data.get("p99_us", data.get("p99_latency_us", data.get("max_latency_us", 0))))
                 misses = int(data.get("deadline_misses", data.get("misses", 0)))
-                jitter = float(data.get("jitter_us", round(p99 * 0.12, 2)))
+                if "jitter_us" in data:
+                    jitter = float(data["jitter_us"])
+                elif "min_latency_us" in data:
+                    jitter = max(0.0, p99 - float(data["min_latency_us"]))  # real spread: worst - best
+                else:
+                    jitter = round(p99 * 0.12, 2)
                 cpu_pct = float(data.get("safety_cpu_pct", 82.0))
                 if p99 > 0:
                     return {

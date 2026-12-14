@@ -16,8 +16,9 @@ int main(int argc, char *argv[]) {
     int iterations = (argc > 2) ? atoi(argv[2]) : 50;
 
     uint64_t cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
-    uint64_t max_latency_us = 0;
+    uint64_t max_latency_us = 0, min_latency_us = UINT64_MAX, sum_latency_us = 0;
     int misses = 0;
+    uint64_t t_run_start = ClockCycles();
 
     struct timespec req = { .tv_sec = 0, .tv_nsec = 10000000L }; /* 10ms cycle */
 
@@ -33,13 +34,21 @@ int main(int argc, char *argv[]) {
         uint64_t jitter_us = (elapsed_us > 10000ULL) ? (elapsed_us - 10000ULL) : 0;
 
         if (jitter_us > max_latency_us) max_latency_us = jitter_us;
+        if (jitter_us < min_latency_us) min_latency_us = jitter_us;
+        sum_latency_us += jitter_us;
         if (jitter_us > deadline_us) misses++;
     }
 
-    printf("{\"pid\":%d,\"deadline_us\":%llu,\"max_latency_us\":%llu,\"misses\":%d}\n",
+    uint64_t elapsed_us = ((ClockCycles() - t_run_start) * 1000000ULL) / cps;
+    if (iterations <= 0) { min_latency_us = 0; iterations = 1; }
+    printf("{\"pid\":%d,\"deadline_us\":%llu,\"max_latency_us\":%llu,\"misses\":%d,"
+           "\"min_latency_us\":%llu,\"avg_latency_us\":%llu,\"elapsed_us\":%llu}\n",
            getpid(),
            (unsigned long long)deadline_us,
            (unsigned long long)max_latency_us,
-           misses);
+           misses,
+           (unsigned long long)min_latency_us,
+           (unsigned long long)(sum_latency_us / (uint64_t)iterations),
+           (unsigned long long)elapsed_us);
     return 0;
 }

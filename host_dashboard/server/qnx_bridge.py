@@ -108,7 +108,7 @@ def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -
             if mask:
                 contender["runmask"] = f"0x{int(mask.group(1), 16):02x}"
 
-    return {
+    result = {
         "pid": metrics["pid"],
         "deadline_us": metrics["deadline_us"],
         "max_latency_us": metrics["max_latency_us"],
@@ -116,6 +116,11 @@ def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -
         "trace_events": trace_events,
         "contenders": [contender],
     }
+    # Newer safety_cluster builds also report min/avg latency (used for real jitter).
+    for key in ("min_latency_us", "avg_latency_us", "elapsed_us"):
+        if key in metrics:
+            result[key] = metrics[key]
+    return result
 
 
 def run_qnx_probe(deadline_us: int, contender_name: str) -> Optional[Dict[str, Any]]:

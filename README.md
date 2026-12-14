@@ -133,6 +133,38 @@ python -m uvicorn host_dashboard.server.app:app --host 127.0.0.1 --port 8000
 
 ---
 
+## 🖥️ Run with Real QNX on Windows (One Command)
+
+`start-local.ps1` does everything: it finds or boots the QNX 8.0 QEMU VM, boots a second **sandbox** VM for testing fixes, copies the QNX programs over, runs the tests and opens the dashboard.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-local.ps1            # live QNX (prod VM on 2222 + sandbox VM on 2223)
+powershell -ExecutionPolicy Bypass -File .\start-local.ps1 -SkipTests # same, but faster
+powershell -ExecutionPolicy Bypass -File .\start-local.ps1 -Demo      # no QNX needed (digital twin)
+```
+
+Options: `-QnxImage <ifs.bin>`, `-DiskImage <disk.vmdk>` (default: `%USERPROFILE%\qnx-vm\output\`), `-NoSandbox` (one VM only).
+
+**What is real in live mode**
+
+| Dashboard number | Live QNX source |
+|---|---|
+| Reaction Latency, Deadline Misses | `safety_cluster` on Core 0 (30 real wake-ups) |
+| Timing Wobble | slowest wake-up − fastest wake-up |
+| Process CPU / Prio / Mask | `pidin times`, `pidin`, `pidin rmasks` for `chaos_workload` |
+| AI fix check | the fix runs on the sandbox VM (port 2223) before you approve |
+| Approve | the same fix runs on the main VM (port 2222) |
+| APS Headroom, Prio Inversions | not measured yet: shown as "—" |
+
+Only the **Automotive** scenario runs on real QNX. The other industries and the Blind Stress Test are marked *demo mode only*.
+
+**Gotchas on Windows**
+
+- Windows OpenSSH needs `-c aes128-ctr -m hmac-sha2-256` to talk to QNX (otherwise: `Corrupted MAC`). The start script adds these flags.
+- Windows refuses an SSH key that other users can read (`Bad permissions`). Fix: `icacls $HOME\.ssh\qnx_vm_ed25519 /inheritance:r /grant:r "$($env:USERNAME):F"`
+- QEMU runs without hardware acceleration, so times jump around a bit (a few ms) when the PC is busy.
+- Keys go in `.env` (never committed): `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.5-flash-lite`), `JIRA_WEBHOOK_URL` (from `forge webtrigger create` on your own Forge install). Without them the app uses the offline playbook and skips Jira.
+
 ## 🧪 Multi-Industry Blind Test Modes
 
 QNX-Gate strips application-specific names before AI analysis so the same trace-optimization engine works across blind safety-critical profiles:

@@ -162,7 +162,7 @@
     </div>
     <div class="nav-pills">
       <div class="nav-group">
-        <span class="tip tip-down" data-tip="Industry Scenarios &amp; Stress Test:&#10;• Automotive SDV (16 ms): AI camera update delaying forward-collision braking alerts.&#10;• ICU Ventilator (5 ms): Hospital telemetry upload delaying patient breathing pressure control.&#10;• Robot E-Stop (2 ms): Camera inspection stalling emergency robot braking.&#10;• Avionics Bus (4 ms): Cabin satellite traffic delaying wing/rudder flight adjustments.&#10;• Smart Grid (3 ms): Analytics workload delaying substation surge-breaker trip.&#10;• Blind Stress Test: Spawns random unnamed processes to prove zero-keyword AI generalization.">?</span>
+        <span class="tip tip-down" data-tip="Industry Scenarios &amp; Stress Test:&#10;• Automotive SDV (16 ms): AI camera update delaying forward-collision braking alerts.&#10;• ICU Ventilator (5 ms): Hospital telemetry upload delaying patient breathing pressure control.&#10;• Robot E-Stop (2 ms): Camera inspection stalling emergency robot braking.&#10;• Avionics Bus (4 ms): Cabin satellite traffic delaying wing/rudder flight adjustments.&#10;• Smart Grid (3 ms): Analytics workload delaying substation surge-breaker trip.&#10;• Blind Stress Test: Spawns random unnamed processes to prove zero-keyword AI generalization.&#10;&#10;With live QNX, only Automotive runs on the real system. The others are marked &#8220;demo mode only&#8221;.">?</span>
         <select id="profile-select" onchange="onProfileChange()">
           <option value="automotive" selected>Choose Demo Scenario</option>
           <option value="automotive">Automotive SDV (16,000 µs)</option>
@@ -429,7 +429,7 @@
           max_latency_us: curLat,
           jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.62)),
           misses: Number(data.misses ?? 14),
-          aps_headroom_pct: Number(data.aps_headroom_pct ?? 18),
+          aps_headroom_pct: data.qnx_live ? null : Number(data.aps_headroom_pct ?? 18),
         };
         verifiedAfterSnapshot = null;
         matrixView = "before";
@@ -438,7 +438,7 @@
           max_latency_us: curLat,
           jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.18)),
           misses: Number(data.misses ?? 0),
-          aps_headroom_pct: Number(data.aps_headroom_pct ?? 82),
+          aps_headroom_pct: data.qnx_live ? null : Number(data.aps_headroom_pct ?? 82),
         };
       }
 
@@ -487,7 +487,7 @@
       const baseSnap = lastFaultSnapshot || {
         max_latency_us: curLat,
         jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.18)),
-        aps_headroom_pct: Number(data.aps_headroom_pct ?? 82),
+        aps_headroom_pct: data.qnx_live ? null : Number(data.aps_headroom_pct ?? 82),
       };
 
       const rows = [
@@ -499,14 +499,17 @@
         {
           name: "Timing Wobble",
           bSla: Math.round((baseSnap.jitter_us / (deadline * 0.5)) * 100),
-          aSla: verifiedAfterSnapshot ? Math.round((verifiedAfterSnapshot.jitter_us / (deadline * 0.5)) * 100) : null,
-        },
-        {
-          name: "CPU Partition Load",
-          bSla: Math.round(100 - baseSnap.aps_headroom_pct + 35),
-          aSla: verifiedAfterSnapshot ? Math.round(100 - verifiedAfterSnapshot.aps_headroom_pct + 15) : null,
+          aSla: (verifiedAfterSnapshot && verifiedAfterSnapshot.jitter_us != null) ? Math.round((verifiedAfterSnapshot.jitter_us / (deadline * 0.5)) * 100) : null,
         },
       ];
+      // CPU Partition Load is only shown when it is known (demo mode). Live QNX does not measure it yet.
+      if (baseSnap.aps_headroom_pct != null) {
+        rows.push({
+          name: "CPU Partition Load",
+          bSla: Math.round(100 - baseSnap.aps_headroom_pct + 35),
+          aSla: (verifiedAfterSnapshot && verifiedAfterSnapshot.aps_headroom_pct != null) ? Math.round(100 - verifiedAfterSnapshot.aps_headroom_pct + 15) : null,
+        });
+      }
 
       document.getElementById("dumbbell-stat").textContent = isBlocked ? "SLA Breached" : (verifiedAfterSnapshot ? "Verified Below SLA" : "Nominal Baseline");
       document.getElementById("dumbbell-rows").innerHTML = rows.map(m => {
@@ -580,8 +583,13 @@
       document.getElementById("risk-sub").textContent = data.recall_risk_usd || "";
       document.getElementById("kpi-misses").textContent = data.misses ?? (b ? 14 : 0);
       document.getElementById("kpi-jitter").textContent = `${Number(data.jitter_us ?? Math.round(data.max_latency_us * 0.2)).toLocaleString()} µs`;
-      document.getElementById("kpi-aps").textContent = `${data.aps_headroom_pct ?? (b ? 18 : 82)}%`;
-      document.getElementById("kpi-inv").textContent = data.inversion_events ?? (b ? 2 : 0);
+      const notMeasured = "Not measured on live QNX yet. Switch to demo mode to see an example value.";
+      const apsEl = document.getElementById("kpi-aps"), invEl = document.getElementById("kpi-inv");
+      if (data.qnx_live && data.aps_headroom_pct == null) { apsEl.textContent = "—"; apsEl.title = notMeasured; }
+      else { apsEl.textContent = `${data.aps_headroom_pct ?? (b ? 18 : 82)}%`; apsEl.title = ""; }
+      if (data.qnx_live && data.inversion_events == null) { invEl.textContent = "—"; invEl.title = notMeasured; }
+      else { invEl.textContent = data.inversion_events ?? (b ? 2 : 0); invEl.title = ""; }
+      markDemoOnlyOptions(Boolean(data.qnx_live));
 
       const sel = document.getElementById("profile-select").value;
       const tips = INDUSTRY_TIPS[sel] || INDUSTRY_TIPS.automotive;
@@ -590,9 +598,9 @@
       const dTip = document.getElementById("dumbbell-tip");
       if (dTip) dTip.setAttribute("data-tip", tips.dumbbell);
       const kTip = document.getElementById("kpi-tip");
-      if (kTip) kTip.setAttribute("data-tip", tips.kpi);
+      if (kTip) kTip.setAttribute("data-tip", tips.kpi + (data.qnx_live ? LIVE_KPI_NOTE : ""));
       const pTip = document.getElementById("proc-tip");
-      if (pTip) pTip.setAttribute("data-tip", tips.proc);
+      if (pTip) pTip.setAttribute("data-tip", data.qnx_live ? LIVE_PROC_TIP : tips.proc);
 
       const isBlind = sel === "blind";
       if (isBlind) {
@@ -611,9 +619,22 @@
       document.getElementById("btn-inject-chaos").style.display = (!b && !isBlind) ? "block" : "none";
       document.getElementById("btn-blind-random").style.display = (!b && isBlind) ? "block" : "none";
       document.getElementById("btn-ai-optimize").style.display = b ? "block" : "none";
-      document.getElementById("proc-list").innerHTML = (data.contenders || []).map(c => `<tr class="proc-item"><td><strong>${c.name}</strong></td><td>${c.pid}</td><td>${c.cpu_pct}%</td><td>${c.priority}</td><td>${c.runmask}</td></tr>`).join("");
+      document.getElementById("proc-list").innerHTML = (data.contenders || []).map(c => `<tr class="proc-item"><td><strong>${c.name}</strong>${c.pid ? "" : " <span style='opacity:.7;'>(not running)</span>"}</td><td>${c.pid || "—"}</td><td>${c.cpu_pct}%</td><td>${c.priority}</td><td>${c.runmask}</td></tr>`).join("");
     }
 
+    const LIVE_KPI_NOTE = "\n\nLive QNX mode:\n• Deadline Misses and Timing Wobble are real numbers measured on QNX.\n• Timing Wobble = slowest check minus fastest check.\n• APS Headroom and Prio Inversions show \u201c\u2014\u201d because live QNX does not measure them yet.";
+    const LIVE_PROC_TIP = "Program Fighting for the CPU (Live QNX):\n• This is the real test program on QNX (chaos_workload). In this story it plays the update that hogs the CPU.\n• PID: its ID number on QNX.\n• CPU: how much of one processor core it really used during the last check.\n• Prio: its urgency rank (higher number = more urgent).\n• Mask: which core it may run on (0x01 = Core 0, the safety core; 0x02 = Core 1).";
+    const DEMO_ONLY = ["medical", "robotics", "aerospace", "energy", "blind"];
+    function markDemoOnlyOptions(live) {
+      const sel = document.getElementById("profile-select");
+      for (const opt of sel.options) {
+        if (!DEMO_ONLY.includes(opt.value)) continue;
+        if (!opt.dataset.label) opt.dataset.label = opt.textContent;
+        opt.disabled = live;
+        opt.textContent = live ? `${opt.dataset.label} — demo mode only` : opt.dataset.label;
+      }
+      if (live && DEMO_ONLY.includes(sel.value)) { sel.value = "automotive"; onProfileChange(); }
+    }
     function activeApiProfile() { const v = document.getElementById("profile-select").value; return v === "blind" ? "automotive" : v; }
     function onProfileChange() { lastFaultSnapshot = null; verifiedAfterSnapshot = null; matrixView = "before"; flipBack(); refresh(); }
 
@@ -650,9 +671,9 @@
         if (opt.sandbox_verified) {
           verifiedAfterSnapshot = {
             max_latency_us: Number(opt.after_latency_us),
-            jitter_us: Math.round(Number(opt.after_latency_us) * 0.18),
+            jitter_us: latestData?.qnx_live ? null : Math.round(Number(opt.after_latency_us) * 0.18),
             misses: 0,
-            aps_headroom_pct: 82,
+            aps_headroom_pct: latestData?.qnx_live ? null : 82,
           };
           matrixView = "after";
           if (latestData) renderCeoVisuals(latestData);

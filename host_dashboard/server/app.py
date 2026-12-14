@@ -118,10 +118,17 @@ def get_telemetry(profile: str = "automotive"):
         measured = int(live["max_latency_us"])
         st["max_latency_us"] = measured
         live_c = live["contenders"][0]
+        # Live QNX: show only the real contender process, never invented ones.
+        st["contenders"] = st["contenders"][:1]
         if live_c.get("pid", 0) > 0:
             st["contenders"][0]["pid"] = live_c["pid"]
             st["contenders"][0]["priority"] = live_c.get("priority", st["contenders"][0]["priority"])
             st["contenders"][0]["runmask"] = live_c.get("runmask", st["contenders"][0]["runmask"])
+            st["contenders"][0]["cpu_pct"] = live_c.get("cpu_pct", st["contenders"][0]["cpu_pct"])
+        else:
+            # Nothing is competing on QNX right now: say so instead of showing a made-up PID.
+            st["contenders"][0]["pid"] = 0
+            st["contenders"][0]["cpu_pct"] = 0.0
 
     report = analyze_telemetry(
         profile=st["profile"],
@@ -132,6 +139,12 @@ def get_telemetry(profile: str = "automotive"):
     )
     if live:
         report["misses"] = int(live.get("misses", report["misses"]))  # real count from safety_cluster
+        if "min_latency_us" in live:
+            # Timing wobble = slowest wake-up minus fastest wake-up, measured on QNX.
+            report["jitter_us"] = max(0, int(live["max_latency_us"]) - int(live["min_latency_us"]))
+        # These two are not measured on the live target yet: the UI shows "—".
+        report["aps_headroom_pct"] = None
+        report["inversion_events"] = None
     report["label"] = st["label"]
     report["recall_risk_usd"] = st["recall_risk_usd"]
     report["twin_kind"] = st["twin_kind"]

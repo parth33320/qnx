@@ -1,12 +1,18 @@
 #!/bin/sh
+# Measures safety_cluster on core 0 and reports the contender's real priority,
+# runmask and CPU use (utime growth during the measurement / elapsed time).
 DEADLINE_US=${1:-16000}
 ITERS=${2:-30}
-on -C 0 /tmp/safety_cluster "$DEADLINE_US" "$ITERS" &
-SPID=$!
-wait $SPID
+utime() { pidin -p chaos_workload times 2>/dev/null | awk 'NR==2{print $(NF-3)}'; }
+U0=$(utime)
+OUT=$(on -C 0 /tmp/safety_cluster "$DEADLINE_US" "$ITERS")
+U1=$(utime)
+echo "$OUT"
 CPID=$(pidin -p chaos_workload -F "%a" 2>/dev/null | awk 'NR==2{print $1}')
 if [ -n "$CPID" ]; then
   CPRIO=$(pidin -p chaos_workload 2>/dev/null | awk 'NR==2{gsub(/[^0-9]/,"",$4); print $4}')
   CMASK=$(pidin -p chaos_workload rmasks 2>/dev/null | awk '/Runmask/{print $3; exit}')
-  echo "CONTENDER_PID=$CPID CONTENDER_CPU=95.4 CONTENDER_PRIO=${CPRIO:-24} CONTENDER_RUNMASK=${CMASK:-0x1}"
+  EL=$(echo "$OUT" | sed -n 's/.*"elapsed_us":\([0-9]*\).*/\1/p')
+  CCPU=$(awk -v a="$U0" -v b="$U1" -v e="$EL" 'BEGIN{ if (a != "" && b != "" && e > 0) { c = (b - a) * 100000000 / e; if (c > 100) c = 100; if (c < 0) c = 0; printf "%.1f", c } else printf "0.0" }')
+  echo "CONTENDER_PID=$CPID CONTENDER_CPU=$CCPU CONTENDER_PRIO=${CPRIO:-24} CONTENDER_RUNMASK=${CMASK:-0x1}"
 fi
