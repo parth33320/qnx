@@ -117,3 +117,21 @@ def test_live_badge_uses_qnx_own_version_answer(monkeypatch):
     rep = app_module.get_telemetry("automotive")
     assert rep["qnx_version"] == "8.0.0"
     assert rep["qnx_uname"].startswith("QNX ")
+
+
+def test_per_check_times_from_qnx_reach_the_dashboard(monkeypatch):
+    """The 30 real check times printed by safety_cluster are passed to the UI unchanged."""
+    times = [1827, 1010, 513, 2392] + [1500] * 26
+    out = ('{"pid":1,"deadline_us":16000,"max_latency_us":2392,"misses":0,"min_latency_us":513,'
+           '"avg_latency_us":1500,"elapsed_us":348889,"samples_us":[' + ",".join(map(str, times)) + ']}')
+    res = parse_qnx_probe_output(out)
+    assert res["samples_us"] == times
+    _fresh_state(monkeypatch, out)
+    rep = app_module.get_telemetry("automotive")
+    assert rep["samples_us"] == times
+
+
+def test_old_safety_cluster_without_times_still_works():
+    res = parse_qnx_probe_output('{"pid":1,"deadline_us":16000,"max_latency_us":900,"misses":0}')
+    assert "samples_us" not in res
+    assert res["max_latency_us"] == 900

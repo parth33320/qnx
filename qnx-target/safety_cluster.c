@@ -18,6 +18,10 @@ int main(int argc, char *argv[]) {
     uint64_t cps = SYSPAGE_ENTRY(qtime)->cycles_per_sec;
     uint64_t max_latency_us = 0, min_latency_us = UINT64_MAX, sum_latency_us = 0;
     int misses = 0;
+    /* Keep every check's lateness so the dashboard can show each real check (capped). */
+    enum { MAX_SAMPLES = 200 };
+    static uint64_t samples[MAX_SAMPLES];
+    int n_samples = 0;
     uint64_t t_run_start = ClockCycles();
 
     struct timespec req = { .tv_sec = 0, .tv_nsec = 10000000L }; /* 10ms cycle */
@@ -37,12 +41,13 @@ int main(int argc, char *argv[]) {
         if (jitter_us < min_latency_us) min_latency_us = jitter_us;
         sum_latency_us += jitter_us;
         if (jitter_us > deadline_us) misses++;
+        if (n_samples < MAX_SAMPLES) samples[n_samples++] = jitter_us;
     }
 
     uint64_t elapsed_us = ((ClockCycles() - t_run_start) * 1000000ULL) / cps;
     if (iterations <= 0) { min_latency_us = 0; iterations = 1; }
     printf("{\"pid\":%d,\"deadline_us\":%llu,\"max_latency_us\":%llu,\"misses\":%d,"
-           "\"min_latency_us\":%llu,\"avg_latency_us\":%llu,\"elapsed_us\":%llu}\n",
+           "\"min_latency_us\":%llu,\"avg_latency_us\":%llu,\"elapsed_us\":%llu,\"samples_us\":[",
            getpid(),
            (unsigned long long)deadline_us,
            (unsigned long long)max_latency_us,
@@ -50,5 +55,8 @@ int main(int argc, char *argv[]) {
            (unsigned long long)min_latency_us,
            (unsigned long long)(sum_latency_us / (uint64_t)iterations),
            (unsigned long long)elapsed_us);
+    for (int i = 0; i < n_samples; i++)
+        printf("%s%llu", i ? "," : "", (unsigned long long)samples[i]);
+    printf("]}\n");
     return 0;
 }

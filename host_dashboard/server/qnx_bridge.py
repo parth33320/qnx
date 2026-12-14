@@ -123,6 +123,10 @@ def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -
     for key in ("min_latency_us", "avg_latency_us", "elapsed_us"):
         if key in metrics:
             result[key] = metrics[key]
+    # Each real check's lateness in µs (newest safety_cluster builds), for the per-check chart.
+    samples = metrics.get("samples_us")
+    if isinstance(samples, list):
+        result["samples_us"] = [int(v) for v in samples[:200] if isinstance(v, (int, float))]
     if uname:
         result["qnx_uname"] = uname
         parts = uname.split()

@@ -149,6 +149,7 @@ def get_telemetry(profile: str = "automotive"):
         report["qnx_version"] = live.get("qnx_version")
         report["qnx_uname"] = live.get("qnx_uname")
         report["qnx_raw"] = live.get("raw", "")
+        report["samples_us"] = live.get("samples_us")  # None with an older safety_cluster build
     report["label"] = st["label"]
     report["recall_risk_usd"] = st["recall_risk_usd"]
     report["twin_kind"] = st["twin_kind"]

@@ -153,6 +153,13 @@
     .ai-source-pill { background: color-mix(in oklab, var(--primary) 16%, transparent); color: var(--primary); padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
     .btn-soft { background: color-mix(in oklab, var(--paper-ink) 9%, transparent); color: var(--paper-ink); }
     .btn-approve { background: #15803d; color: #fff; box-shadow: 0 12px 30px -12px #15803d; }
+    /* Daylight: the "next step" glow must be easy to see on a white page too (a soft pulsing ring). */
+    @keyframes next-glow-blue { 0%, 100% { box-shadow: 0 0 0 3px rgba(11, 92, 173, .35), 0 0 26px 6px rgba(11, 92, 173, .45); }
+      50% { box-shadow: 0 0 0 7px rgba(11, 92, 173, .22), 0 0 42px 14px rgba(11, 92, 173, .6); } }
+    @keyframes next-glow-green { 0%, 100% { box-shadow: 0 0 0 3px rgba(21, 128, 61, .35), 0 0 26px 6px rgba(21, 128, 61, .45); }
+      50% { box-shadow: 0 0 0 7px rgba(21, 128, 61, .22), 0 0 42px 14px rgba(21, 128, 61, .6); } }
+    [data-theme="daylight"] .btn-shine { animation: next-glow-blue 1.8s ease-in-out infinite; }
+    [data-theme="daylight"] .btn-approve { animation: next-glow-green 1.8s ease-in-out infinite; }
 
     .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); backdrop-filter: blur(4px); z-index: 40; display: none; }
     .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 92vw); background: var(--card); border-left: 1px solid var(--border); padding: 26px 22px; z-index: 50; overflow-y: auto; transform: translateX(100%); transition: transform 0.35s ease; }
@@ -232,6 +239,24 @@
     .tip:hover, .tip:focus-visible { opacity: 1; color: var(--primary); border-color: var(--primary); }
 
     .lane-label { white-space: nowrap; }
+    .view-toggle .m-tab { min-width: 4.6em; }
+    .checks-sub { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--muted-foreground); margin: 6px 2px 6px; }
+    [data-theme="daylight"] .checks-sub { color: #334155; }
+    .waffle-grid[hidden], .line-chart[hidden] { display: none !important; }
+    .line-chart { background: var(--panel-strong); border: 1px solid var(--border); border-radius: 10px; padding: 8px 8px 4px; }
+    [data-theme="daylight"] .line-chart { background: #f8fafc; }
+    .line-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .line-chart .lc-grid { stroke: var(--border); stroke-width: 1; }
+    .line-chart .lc-limit { stroke: var(--amber); stroke-width: 1.6; stroke-dasharray: 5 4; }
+    .line-chart .lc-limit-tag { fill: var(--amber); font-size: 10px; font-weight: 800; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+    [data-theme="daylight"] .line-chart .lc-limit-tag { stroke: #f8fafc; }
+    .line-chart .lc-path { fill: none; stroke: var(--muted-foreground); stroke-width: 1.4; opacity: .7; }
+    .line-chart .lc-ok { fill: var(--success); }
+    .line-chart .lc-late { fill: var(--destructive); }
+    .line-chart .lc-axis { fill: var(--muted-foreground); font-size: 9.5px; }
+    [data-theme="daylight"] .line-chart .lc-axis { fill: #334155; }
+    .line-chart .lc-empty { font-size: 13px; color: var(--muted-foreground); padding: 28px 10px; text-align: center; line-height: 1.5; }
+    .w-cell[title] { cursor: help; }
     .plain-fix { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); font-size: 14px; line-height: 1.55; }
     .plain-fix:empty { display: none; }
     #problem-toast { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px);
@@ -428,19 +453,24 @@
           <div class="viz-panel" id="waffle-panel">
             <div class="viz-header">
               <div class="viz-title-wrap">
-                <span id="matrix-tip" class="tip" data-tip="1,000 Brake &amp; Collision Checks:&#10;• Scales the live safety_cluster sample telemetry into a 1,000-check reliability view (50 × 20).&#10;• Green Square = Collision alert fired within 16 ms.&#10;• Red Square = Brake warning lagged behind radar sensor.&#10;• Toggle 'After Fix' once AI verification completes to compare.">?</span>
+                <span id="matrix-tip" class="tip" data-tip="30 safety checks:&#10;• The safety program is checked 30 times in a row.&#10;• Squares: green = answered in time, red = too late. Hover a square to see its time.&#10;• Line: each dot is one check. Dots above the dashed line were too late.&#10;• With live QNX, every square and dot is a real check measured on QNX.&#10;• “After Fix” opens once the AI fix is tested.">?</span>
                 <span class="viz-title">30 Safety Checks</span>
               </div>
               <span class="viz-stat" id="waffle-stat">30 / 30 Met</span>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
               <div class="matrix-toggle">
                 <button type="button" id="tab-before" class="m-tab active" onclick="setMatrixView('before')">Before Fix</button>
                 <button type="button" id="tab-after" class="m-tab" onclick="setMatrixView('after')" disabled>After Fix (Locked)</button>
               </div>
-              <span id="matrix-mode-note" style="font-size:10.5px;color:var(--muted-foreground);">Live Telemetry View</span>
+              <div class="matrix-toggle view-toggle" role="group" aria-label="Chart style">
+                <button type="button" id="view-squares" class="m-tab active" aria-pressed="true" onclick="setChecksView('squares')">Squares</button>
+                <button type="button" id="view-line" class="m-tab" aria-pressed="false" onclick="setChecksView('line')">Line</button>
+              </div>
             </div>
+            <div class="checks-sub"><span id="matrix-mode-note">Live Telemetry View</span><span id="checks-source"></span></div>
             <div class="waffle-grid" id="waffle-single"></div>
+            <div class="line-chart" id="line-chart" hidden></div>
           </div>
 
           <div class="viz-panel" id="dumbbell-panel">
@@ -522,7 +552,7 @@
 
   <div id="drawer-bg" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="obs-drawer" class="drawer">
-    <div style="display:flex;justify-content:space-between;align-items:center;"><h3>Observability &amp; Memory</h3><button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3>Observability &amp; Memory</h3><button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button></div>
     <div class="drawer-sec"><div class="drawer-label">🧠 What the AI learned from past mistakes</div><ul id="learned-rules-list" class="obs-list"><li>No failure rules recorded yet. Run “Let AI find a fix” to generate rules.</li></ul></div>
     <div class="drawer-sec"><div class="drawer-label">📋 Every decision, saved (audit log)</div><ul id="audit-trace-list" class="obs-list"><li>No proposals audited yet.</li></ul></div>
   </aside>
@@ -610,15 +640,77 @@
       if (latestData) renderCeoVisuals(latestData);
     }
 
-    function buildSingleWaffle(missCount30) {
+    // Which checks were late. Live QNX: the real 30 times. Demo: an example pattern (demo numbers are pretend).
+    function demoSamples(snap, deadline, misses) {
+      const max = Math.max(1, Number(snap.max_latency_us || 0)), out = [];
+      const rnd = (i) => { const x = Math.sin(i * 12.9898 + max * 0.001) * 43758.5453; return x - Math.floor(x); };
+      for (let i = 0; i < 30; i++) {
+        const late = misses > 0 && ((i * 7) % 30) < misses;
+        let v = late ? deadline * 1.02 + (max - deadline * 1.02) * (0.35 + 0.65 * rnd(i))
+                     : Math.min(max, deadline * 0.97) * (0.35 + 0.6 * rnd(i + 99));
+        out.push(Math.round(v));
+      }
+      let top = 0; out.forEach((v, i) => { if (v > out[top]) top = i; }); out[top] = Math.round(max);
+      return out;
+    }
+    function checkTimes(snap, deadline, misses, live) {
+      if (Array.isArray(snap.samples_us) && snap.samples_us.length) return { times: snap.samples_us.slice(0, 30), real: true };
+      if (live) return { times: null, real: false };
+      return { times: demoSamples(snap, deadline, misses), real: false };
+    }
+    function buildSingleWaffle(missCount30, times, deadline) {
       const el = document.getElementById("waffle-single");
       const clamped = Math.max(0, Math.min(30, Math.round(missCount30)));
       const cells = [];
       for (let i = 0; i < 30; i++) {
-        const isMiss = clamped > 0 && ((i * 7) % 30) < clamped;
-        cells.push(`<div class="w-cell${isMiss ? " miss" : ""}">${i + 1}</div>`);
+        const t = times && times[i] != null ? Number(times[i]) : null;
+        const isMiss = t != null ? t > deadline : (clamped > 0 && ((i * 7) % 30) < clamped);
+        const title = t != null ? ` title="Check ${i + 1}: ${t.toLocaleString()} µs (${isMiss ? "too late" : "on time"})"` : "";
+        cells.push(`<div class="w-cell${isMiss ? " miss" : ""}"${title}>${i + 1}</div>`);
       }
       el.innerHTML = cells.join("");
+    }
+    // "6× better" for big wins, "40% better" for small ones. Both are true ratios (not percentage-point gaps).
+    function betterText(before, after) {
+      if (!(before > 0) || !(after >= 0) || after >= before) return "no better";
+      if (after === 0 || before / after >= 2) return after === 0 ? "much better" : `${Math.round(before / after)}× better`;
+      return `${Math.round((1 - after / before) * 100)}% better`;
+    }
+    function buildLineChart(times, deadline) {
+      const el = document.getElementById("line-chart");
+      if (!times || !times.length) {
+        el.innerHTML = `<div class="lc-empty">The time of each check is not available for this view yet.<br>It appears after the next check on QNX.</div>`;
+        return;
+      }
+      const W = 300, H = 128, L = 34, R = 8, T = 10, B = 18;
+      const top = Math.max(deadline * 1.25, Math.max(...times) * 1.08);
+      const x = (i) => L + (times.length === 1 ? 0 : (i / (times.length - 1)) * (W - L - R));
+      const y = (v) => T + (1 - v / top) * (H - T - B);
+      const fmt = (v) => v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} ms` : `${Math.round(v)} µs`;
+      const yl = y(deadline);
+      const pts = times.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+      const dots = times.map((v, i) => `<circle class="${v > deadline ? "lc-late" : "lc-ok"}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${v > deadline ? 3.4 : 2.6}"><title>Check ${i + 1}: ${Number(v).toLocaleString()} µs (${v > deadline ? "too late" : "on time"})</title></circle>`).join("");
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Time of each of the ${times.length} safety checks compared with the limit">
+        <line class="lc-grid" x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}"></line>
+        <text class="lc-axis" x="${L - 4}" y="${y(0) + 3}" text-anchor="end">0</text>
+        <text class="lc-axis" x="${L - 4}" y="${T + 3}" text-anchor="end">${fmt(top)}</text>
+        <line class="lc-limit" x1="${L}" x2="${W - R}" y1="${yl}" y2="${yl}"></line>
+        <text class="lc-limit-tag" x="${W - R}" y="${yl - 4}" text-anchor="end">LIMIT ${fmt(deadline)}</text>
+        <polyline class="lc-path" points="${pts}"></polyline>${dots}
+        <text class="lc-axis" x="${L}" y="${H - 4}">check 1</text>
+        <text class="lc-axis" x="${W - R}" y="${H - 4}" text-anchor="end">check ${times.length}</text>
+      </svg>`;
+    }
+    let checksView = "squares";
+    try { checksView = localStorage.getItem("qnx-checks-view") === "line" ? "line" : "squares"; } catch (e) {}
+    function setChecksView(v) {
+      checksView = v === "line" ? "line" : "squares";
+      try { localStorage.setItem("qnx-checks-view", checksView); } catch (e) {}
+      document.getElementById("waffle-single").hidden = checksView !== "squares";
+      document.getElementById("line-chart").hidden = checksView !== "line";
+      for (const [id, on] of [["view-squares", checksView === "squares"], ["view-line", checksView === "line"]]) {
+        const b = document.getElementById(id); b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on));
+      }
     }
 
     function calcMisses30(snap, deadline) {
@@ -638,6 +730,7 @@
           jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.62)),
           misses: Number(data.misses ?? 14),
           aps_headroom_pct: data.qnx_live ? null : Number(data.aps_headroom_pct ?? 18),
+          samples_us: data.samples_us || null,
         };
         verifiedAfterSnapshot = null;
         matrixView = "before";
@@ -647,6 +740,7 @@
           jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.18)),
           misses: Number(data.misses ?? 0),
           aps_headroom_pct: data.qnx_live ? null : Number(data.aps_headroom_pct ?? 82),
+          samples_us: data.samples_us || null,
         };
       }
 
@@ -678,9 +772,14 @@
 
       const activeSnap = (matrixView === "after" && verifiedAfterSnapshot)
         ? verifiedAfterSnapshot
-        : (lastFaultSnapshot || { max_latency_us: curLat, misses: data.misses ?? 0 });
-      const misses30 = calcMisses30(activeSnap, deadline);
-      buildSingleWaffle(misses30);
+        : (lastFaultSnapshot || { max_latency_us: curLat, misses: data.misses ?? 0, samples_us: data.samples_us || null });
+      let misses30 = calcMisses30(activeSnap, deadline);
+      const ct = checkTimes(activeSnap, deadline, misses30, Boolean(data.qnx_live));
+      if (ct.real) misses30 = ct.times.filter((t) => t > deadline).length;
+      buildSingleWaffle(misses30, ct.times, deadline);
+      buildLineChart(ct.times, deadline);
+      setChecksView(checksView);
+      document.getElementById("checks-source").textContent = ct.real ? "30 real checks from QNX" : (data.qnx_live ? "" : "example pattern (demo)");
       const metCount = 30 - misses30;
       document.getElementById("waffle-stat").textContent = `${metCount} of 30 on time`;
       document.getElementById("matrix-mode-note").textContent = matrixView === "after" ? "After the fix" : (isBlocked ? "Fault active" : "Normal");
@@ -742,7 +841,7 @@
         const width = Math.max(2, Math.abs(bPos - aPos));
         return `
           <div class="db-row" style="margin-bottom:10px;">
-            <div class="db-meta"><span>${m.name}</span><span style="color:var(--success);" title="Before ${m.bSla}% of the limit, after ${m.aSla}%">↓ ${m.bSla - m.aSla} pts better</span></div>
+            <div class="db-meta"><span>${m.name}</span><span style="color:var(--success);" title="Before: ${m.bSla}% of the limit. After: ${m.aSla}% of the limit.">↓ ${betterText(m.bSla, m.aSla)}</span></div>
             <div class="db-track">
               <div class="db-bar" style="left:${left}%;width:${width}%;"></div>
               <span class="db-val-left" style="left:${aPos}%;">${m.aSla}%</span>
