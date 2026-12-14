@@ -357,6 +357,10 @@
     [data-theme="daylight"] .scn-opt.active, [data-theme="daylight"] .scn-opt:hover:not([aria-disabled="true"]) { background: #e0ecfa; }
     [data-theme="daylight"] .scn-opt[aria-disabled="true"] { opacity: .6; }
     .scn-btn.scn-btn-sm { width: 10.5em; }
+    .display-panel { width: min(300px, calc((100vw - 16px) / var(--ui-scale, 1))); }
+    .display-panel .scn-opt { width: 100%; text-align: left; font: inherit; color: inherit; background: transparent; border: 0; }
+    .display-panel .scn-opt[aria-checked="true"] { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .display-panel .scn-opt:focus-visible { outline: 3px solid var(--amber); outline-offset: -3px; }
     .scn-btn.scn-btn-md { width: 13.2em; }
     .scn-list.scn-list-sm { width: min(260px, calc((100vw - 16px) / var(--ui-scale, 1))); }
     .scn-opt .sw { display: inline-flex; width: 26px; height: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); grid-row: span 2; }
@@ -438,21 +442,18 @@
         </select>
       </div>
       <div class="nav-group">
-        <div class="scn" id="theme-menu">
-          <button type="button" class="pill-btn scn-btn scn-btn-sm" aria-haspopup="listbox" aria-expanded="false"><span class="scn-label"></span><span class="scn-caret" aria-hidden="true">▾</span></button>
-          <div class="scn-list scn-list-sm" role="listbox" aria-label="Color theme" tabindex="-1" hidden></div>
+        <div class="scn" id="display-menu">
+          <button type="button" id="display-btn" class="pill-btn scn-btn scn-btn-sm" aria-haspopup="dialog" aria-expanded="false" aria-controls="display-panel" title="Color theme and text size"><span class="scn-label">🎨 Display</span><span class="scn-caret" aria-hidden="true">▾</span></button>
+          <div id="display-panel" class="scn-list display-panel" role="dialog" aria-label="Display settings" tabindex="-1" hidden>
+            <div class="scn-head">Color theme</div><div id="theme-opts" role="radiogroup" aria-label="Color theme"></div>
+            <div class="scn-head" style="margin-top:6px;">Text size</div><div id="size-opts" role="radiogroup" aria-label="Text size"></div>
+          </div>
         </div>
         <select id="theme-select" class="sr-only-select" tabindex="-1" aria-hidden="true" onchange="setTheme(this.value)">
           <option value="obsidian" selected>🎨 Obsidian</option>
           <option value="cobalt">🎨 Cobalt</option>
           <option value="daylight">🎨 Daylight</option>
         </select>
-      </div>
-      <div class="nav-group">
-        <div class="scn" id="size-menu">
-          <button type="button" class="pill-btn scn-btn scn-btn-md" aria-haspopup="listbox" aria-expanded="false" title="Make all text and buttons bigger"><span class="scn-label"></span><span class="scn-caret" aria-hidden="true">▾</span></button>
-          <div class="scn-list scn-list-sm" role="listbox" aria-label="Text size" tabindex="-1" hidden></div>
-        </div>
         <select id="size-select" class="sr-only-select" tabindex="-1" aria-hidden="true" onchange="setTextSize(this.value)" aria-label="Text size">
           <option value="1">🔍 Normal text</option>
           <option value="1.15">🔍 Large text</option>
@@ -460,7 +461,7 @@
         </select>
       </div>
       <div class="nav-group">
-        <span class="tip tip-down-right" data-tip="History (Audit &amp; Memory):&#10;• Skill Memory: Rules learned from past sandbox failures.&#10;• SQLite Audit Trail: Log of every latency fix and human approval.">?</span>
+        <span class="tip tip-down-right" data-tip="History:&#10;• Every AI fix suggestion, with its numbers and whether a person approved it.&#10;• What the AI learned from its past mistakes.">?</span>
         <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 History</button>
       </div>
       <div class="nav-group">
@@ -1272,21 +1273,53 @@
       cobalt:   ["Cobalt", "Dark blue", ["#0a1630", "#14295a", "#60a5fa"]],
       daylight: ["Daylight", "Light and high contrast: easiest to read", ["#ffffff", "#e2e8f0", "#0b5cad"]],
     };
-    makeMenu("theme-menu", "theme-select", {
-      title: "Color theme",
-      label: (v) => `🎨 ${(THEMES[v] || [v])[0]}`,
-      info: (o) => { const t = THEMES[o.value] || [o.textContent, "", ["#888", "#aaa", "#ccc"]];
-        return { ic: `<span class="sw" aria-hidden="true">${t[2].map((c) => `<i style="background:${c}"></i>`).join("")}</span>`, nm: t[0], ds: t[1],
-          tag: o.value === "daylight" ? `<span class="tg rec">Best to read</span>` : "" }; },
-    });
-
     const SIZES = { "1": ["Normal text", 14, "Standard size"], "1.15": ["Large text", 17, "15% bigger"], "1.3": ["Extra large text", 20, "30% bigger: easiest on the eyes"] };
-    makeMenu("size-menu", "size-select", {
-      title: "Text size",
-      label: (v) => `🔍 ${(SIZES[v] || [v])[0]}`,
-      info: (o) => { const s = SIZES[o.value] || [o.textContent, 14, ""];
-        return { ic: `<span class="aa" aria-hidden="true" style="font-size:${s[1]}px">Aa</span>`, nm: s[0], ds: s[2] }; },
-    });
+    // One "Display" button for theme + text size (set once, so they do not need two buttons in the top bar).
+    (function DisplayMenu() {
+      const root = document.getElementById("display-menu"), btn = document.getElementById("display-btn"), panel = document.getElementById("display-panel");
+      const themeSel = document.getElementById("theme-select"), sizeSel = document.getElementById("size-select");
+      function opt(sel, v, ic, nm, ds, tag) {
+        const on = sel.value === v;
+        return `<button type="button" class="scn-opt" role="radio" aria-checked="${on}" aria-selected="${on}" data-sel="${sel.id}" data-v="${v}">${ic}<span class="nm">${nm}</span>${tag || "<span></span>"}<span class="ds">${ds}</span></button>`;
+      }
+      function build() {
+        document.getElementById("theme-opts").innerHTML = Object.entries(THEMES).map(([v, t]) =>
+          opt(themeSel, v, `<span class="sw" aria-hidden="true">${t[2].map((c) => `<i style="background:${c}"></i>`).join("")}</span>`, t[0], t[1],
+              v === "daylight" ? `<span class="tg rec">Best to read</span>` : "")).join("");
+        document.getElementById("size-opts").innerHTML = Object.entries(SIZES).map(([v, z]) =>
+          opt(sizeSel, v, `<span class="aa" aria-hidden="true" style="font-size:${z[1]}px">Aa</span>`, z[0], z[2])).join("");
+      }
+      function place() {
+        panel.style.left = "0px";
+        const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+        const r = panel.getBoundingClientRect();
+        let shift = Math.max(0, r.right - (window.innerWidth - 8));
+        shift = Math.min(shift, r.left - 8);
+        if (shift > 0) panel.style.left = -(shift / z) + "px";
+      }
+      function open() {
+        document.querySelectorAll(".scn-list").forEach((l) => { if (l !== panel && !l.hidden) { l.hidden = true; l.previousElementSibling?.setAttribute("aria-expanded", "false"); } });
+        build(); panel.hidden = false; btn.setAttribute("aria-expanded", "true"); place();
+        (panel.querySelector('.scn-opt[aria-checked="true"]') || panel.querySelector(".scn-opt"))?.focus({ preventScroll: true });
+      }
+      function close(focusBtn) { panel.hidden = true; btn.setAttribute("aria-expanded", "false"); if (focusBtn) btn.focus({ preventScroll: true }); }
+      btn.addEventListener("click", () => (panel.hidden ? open() : close(true)));
+      panel.addEventListener("click", (e) => {
+        const o = e.target.closest(".scn-opt"); if (!o) return;
+        const sel = document.getElementById(o.dataset.sel);
+        if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event("change")); }
+        build(); place();                 // stay open: you see the change right away
+        panel.querySelector(`.scn-opt[data-sel="${sel.id}"][data-v="${o.dataset.v}"]`)?.focus({ preventScroll: true });
+      });
+      panel.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") { e.preventDefault(); close(true); return; }
+        if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        const all = [...panel.querySelectorAll(".scn-opt")], k = all.indexOf(document.activeElement);
+        all[(k + (e.key === "ArrowDown" ? 1 : -1) + all.length) % all.length]?.focus();
+      });
+      document.addEventListener("click", (e) => { if (!panel.hidden && e.target.isConnected && !root.contains(e.target)) close(false); });
+    })();
     function activeApiProfile() { const v = document.getElementById("profile-select").value; return v === "blind" ? "automotive" : v; }
     function onProfileChange() { lastFaultSnapshot = null; verifiedAfterSnapshot = null; matrixView = "before"; forgetSuggestions(); flipBack(); refresh(); }
 
@@ -1543,7 +1576,7 @@
       let level = "simple";
       try { level = localStorage.getItem("qnxgate-tour-level") || "simple"; } catch (e) {}
 
-      let idx = -1, timer = null, advancing = false, ui = null, approved = false;
+      let idx = -1, timer = null, advancing = false, ui = null, approved = false, doneOnArrival = false;
 
       function sels(step) { return [].concat(step.target || []); }
       function rectOf(step) {
@@ -1560,8 +1593,7 @@
       function usable(step) {
         if (step.target && !rectOf(step)) return false;
         if (step.needs && !step.needs()) return false;
-        if (step.action && step.done && step.done()) return false;
-        return true;
+        return true;   // a "your turn" step that is already done is still shown (with "Already done"), so a restart begins at step 1
       }
 
       function build() {
@@ -1609,7 +1641,8 @@
           (step.action ? `<div class="tour-do">👉 ${esc(step.doText)}</div>` : "") +
           `<div class="tour-nav"><button type="button" class="tour-quit" data-t="quit">Close tour</button><span class="tour-space"></span>` +
           (idx > 0 ? `<button type="button" data-t="back">Back</button>` : "") +
-          (step.action ? `<span class="tour-wait">Waiting for your click…</span><button type="button" data-t="skip">Skip</button>`
+          (step.action && doneOnArrival ? `<span class="tour-wait">✓ Already done</span><button type="button" class="tour-next" data-t="next">Next</button>`
+           : step.action ? `<span class="tour-wait">Waiting for your click…</span><button type="button" data-t="skip">Skip</button>`
                        : `<button type="button" class="tour-next" data-t="next">${last ? "Finish" : "Next"}</button>`) +
           `</div>`;
         ui.card.querySelectorAll("button[data-t]").forEach((b) => b.addEventListener("click", () => {
@@ -1631,6 +1664,7 @@
         if (k >= steps.length) { end(); return; }
         if (k < 0) return;
         idx = k; advancing = false;
+        doneOnArrival = !!(steps[idx].action && steps[idx].done && steps[idx].done());
         const first = sels(steps[idx]).map($).find(shown);
         if (first) first.scrollIntoView({ block: "center", behavior: "smooth" });
         render();
@@ -1639,7 +1673,7 @@
       function tick() {
         place();
         const step = steps[idx];
-        if (step && step.action && step.done && step.done() && !advancing) {
+        if (step && step.action && !doneOnArrival && step.done && step.done() && !advancing) {
           advancing = true;
           if (step.id === "approve") approved = true;
           setTimeout(() => go(idx + 1, 1), 700);
@@ -1648,7 +1682,7 @@
       function onKey(e) {
         if (!ui) return;
         if (e.key === "Escape") end();
-        else if (e.key === "ArrowRight" && !steps[idx].action) go(idx + 1, 1);
+        else if (e.key === "ArrowRight" && (!steps[idx].action || doneOnArrival)) go(idx + 1, 1);
         else if (e.key === "ArrowLeft") go(idx - 1, -1);
       }
 
