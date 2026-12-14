@@ -971,6 +971,7 @@
       if (isBlocked) {
         lastFaultSnapshot = {
           max_latency_us: curLat,
+          cpu_total: (data.contenders || []).filter(c => !data.qnx_live || Number(c.pid) > 0).reduce((s, c) => s + (Number(c.cpu_pct) || 0), 0),
           jitter_us: Number(data.jitter_us ?? Math.round(curLat * 0.62)),
           misses: Number(data.misses ?? 14),
           aps_headroom_pct: data.qnx_live ? null : Number(data.aps_headroom_pct ?? 18),
@@ -1066,11 +1067,14 @@
       // Small gray line under each bar with the real numbers behind the %.
       const usTxt = (v) => `${Math.round(Number(v)).toLocaleString()} µs`;
       const limTxt = `limit ${usTxt(deadline)}`;
-      const msTxt = (v) => `${(Number(v) / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} ms`;
-      const limMs = msTxt(deadline);
+      const msTxt = (v) => `${(Math.round(Number(v) / 10) / 100).toFixed(2)} ms`;  // 345 µs -> 0.35 ms (normal rounding)
+      const limMs = `${(deadline / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} ms`;
+      // CPU used by the other programs (sum of their CPU %), from /api/telemetry. Live QNX: the real program only.
+      const cpuNow = (data.contenders || []).filter(c => !data.qnx_live || Number(c.pid) > 0).reduce((s, c) => s + (Number(c.cpu_pct) || 0), 0);
       const dotTip = (m, which, sla, us) => {
         const head = `${m.name}, ${which}`;
-        if (m.demoOnly || us == null || isNaN(Number(us))) return `${head}|${sla}% of its limit (demo estimate)`;
+        if (m.demoOnly) return `${head}|${sla}% of the safety lane (demo estimate)` + (which.startsWith("after") ? "" : ` · other programs use ${(which.startsWith("before") && baseSnap.cpu_total != null ? baseSnap.cpu_total : cpuNow).toFixed(1)}% CPU`);
+        if (us == null || isNaN(Number(us))) return `${head}|${sla}% of the ${limMs} limit`;
         return `${head}|${usTxt(us)} = ${msTxt(us)} · ${sla}% of the ${limMs} limit`;
       };
       const dotAttrs = (m, which, sla, us) => `tabindex="0" role="img" data-tip="${dotTip(m, which, sla, us).replace(/"/g, "&quot;")}" aria-label="${dotTip(m, which, sla, us).replace("|", ": ").replace(/"/g, "&quot;")}"`;
