@@ -166,6 +166,21 @@ def start_qnx_chaos(priority: int = 24, seconds: int = 120, mode: str = "cpu_bur
         return False
 
 
+def stop_qnx_chaos() -> bool:
+    """Stops the "bad update" program (chaos_workload) on the QNX VMs, so the demo can start over."""
+    if not _qnx_target_configured():
+        return False
+    ok = True
+    ports = [os.environ.get("QNX_PORT", "2222").strip(), os.environ.get("QNX_SANDBOX_PORT", "").strip()]
+    for port in [p for p in ports if p.isdigit() and p != "1"]:
+        try:
+            rc, _, _ = _exec_ssh("slay -f -Q chaos_workload 2>/dev/null; true", timeout=10, port=port)
+            ok = ok and rc == 0
+        except Exception:
+            ok = False
+    return ok
+
+
 def build_qnx_apply_command(
     target_pid: int,
     new_priority: int,

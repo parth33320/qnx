@@ -170,6 +170,9 @@
     .attempt-line { font-family: ui-monospace, monospace; font-size: 12px; padding: 7px 11px; border-radius: 10px; background: color-mix(in oklab, var(--paper-ink) 6%, transparent); margin-top: 6px; }
     .ai-source-pill { background: color-mix(in oklab, var(--primary) 16%, transparent); color: var(--primary); padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
     .btn-soft { background: color-mix(in oklab, var(--paper-ink) 9%, transparent); color: var(--paper-ink); }
+    .btn-link { margin: 10px auto 0; background: transparent; border: 0; box-shadow: none; padding: 6px 10px; font-size: .9em; font-weight: 600; color: var(--muted-foreground); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    .btn-link:hover { color: var(--foreground); }
+    [data-theme="daylight"] .btn-link { color: #334155; }
     .btn-approve { background: #15803d; color: #fff; box-shadow: 0 12px 30px -12px #15803d; }
     /* Daylight: the "next step" glow must be easy to see on a white page too (a soft pulsing ring). */
     @keyframes next-glow-blue { 0%, 100% { box-shadow: 0 0 0 3px rgba(11, 92, 173, .35), 0 0 26px 6px rgba(11, 92, 173, .45); }
@@ -280,6 +283,34 @@
     details.eng-drawer { margin-top: 0; }
     .tip { background: transparent; color: var(--muted-foreground); opacity: 0.7; }
     .tip:hover, .tip:focus-visible { opacity: 1; color: var(--primary); border-color: var(--primary); }
+
+    /* ---------- Roomier, more organized page: clear gaps between the sections ---------- */
+    nav { gap: 18px; padding-top: 18px; padding-bottom: 18px; }
+    .nav-pills { gap: 12px; }
+    main { padding-top: 18px; }
+    .exec-banner { margin: 14px auto 30px; gap: 16px; }
+    .rail-wrap { margin-bottom: 40px; }
+    .workflow-rail { gap: 18px; }
+    .focal-card { padding: 38px 40px 34px; }
+    .hero-top { margin-bottom: 30px; }
+    .latency-big { margin: 6px 0 8px; }
+    .deadline-caption { margin-bottom: 30px; }
+    .cta-stack { margin: 0 0 12px; gap: 14px; }
+    .ceo-viz-grid { gap: 26px; margin: 40px 0 30px; }
+    .viz-panel { padding: 22px 24px; }
+    .tip { border-color: transparent; opacity: .55; }
+    [data-theme="daylight"] .tip { background: transparent; border-color: transparent; color: #475569; opacity: .8; }
+    [data-theme="daylight"] .tip:hover, [data-theme="daylight"] .tip:focus-visible { border-color: #0b5cad; color: #0b5cad; opacity: 1; }
+    html[data-tips="off"] .tip { display: none !important; }
+    @media (max-width: 780px) {
+      .exec-banner { margin: 6px auto 18px; }
+      .rail-wrap { margin-bottom: 22px; }
+      .focal-card { padding: 22px 16px; }
+      .hero-top { margin-bottom: 18px; }
+      .deadline-caption { margin-bottom: 20px; }
+      .ceo-viz-grid { gap: 18px; margin: 24px 0 18px; }
+      .viz-panel { padding: 14px; }
+    }
 
     .lane-label { white-space: nowrap; }
     .view-toggle .m-tab { min-width: 4.6em; }
@@ -447,6 +478,7 @@
           <div id="display-panel" class="scn-list display-panel" role="dialog" aria-label="Display settings" tabindex="-1" hidden>
             <div class="scn-head">Color theme</div><div id="theme-opts" role="radiogroup" aria-label="Color theme"></div>
             <div class="scn-head" style="margin-top:6px;">Text size</div><div id="size-opts" role="radiogroup" aria-label="Text size"></div>
+            <div class="scn-head" style="margin-top:6px;">Help icons (?)</div><div id="tips-opts" role="radiogroup" aria-label="Help icons"></div>
           </div>
         </div>
         <select id="theme-select" class="sr-only-select" tabindex="-1" aria-hidden="true" onchange="setTheme(this.value)">
@@ -509,6 +541,7 @@
           </div>
           <button id="btn-ai-optimize" class="btn-shine" style="display:none;width:100%;" onclick="runOptimize()">✨ Let AI find a fix</button>
           <button id="btn-view-pending" class="btn-soft" type="button" style="display:none;width:100%;margin-top:10px;" onclick="showPending()">📝 See the AI fix waiting for your approval</button>
+          <button id="btn-start-over" class="btn-link" type="button" style="display:none;" onclick="startOver()" title="Stops the bad update on QNX and goes back to step 1. History is kept.">↺ Start the demo over</button>
         </div>
 
         <!-- CEO & Executive Visuals: Single Interactive 1,000-Check Grid + SLA Dumbbell Chart -->
@@ -1172,6 +1205,7 @@
       document.getElementById("btn-inject-chaos").style.display = (!b && !isBlind) ? "block" : "none";
       document.getElementById("btn-blind-random").style.display = (!b && isBlind) ? "block" : "none";
       document.getElementById("btn-ai-optimize").style.display = b ? "block" : "none";
+      document.getElementById("btn-start-over").style.display = b ? "block" : "none";
       document.getElementById("proc-list").innerHTML = (data.contenders || []).map(c => `<tr class="proc-item"><td><strong>${c.name}</strong>${c.pid ? "" : " <span style='opacity:.7;'>(not running)</span>"}</td><td>${c.pid || "—"}</td><td>${c.cpu_pct}%</td><td>${c.priority}</td><td>${c.runmask}</td></tr>`).join("");
     }
 
@@ -1278,6 +1312,10 @@
     (function DisplayMenu() {
       const root = document.getElementById("display-menu"), btn = document.getElementById("display-btn"), panel = document.getElementById("display-panel");
       const themeSel = document.getElementById("theme-select"), sizeSel = document.getElementById("size-select");
+      // Help icons on/off: a tiny stand-in for a <select>, so it works like the other two options.
+      const tipsSel = { id: "tips", value: localStorage.getItem("qnx-help-icons") || "on",
+        dispatchEvent() { document.documentElement.dataset.tips = this.value; try { localStorage.setItem("qnx-help-icons", this.value); } catch (e) {} } };
+      document.documentElement.dataset.tips = tipsSel.value;
       function opt(sel, v, ic, nm, ds, tag) {
         const on = sel.value === v;
         return `<button type="button" class="scn-opt" role="radio" aria-checked="${on}" aria-selected="${on}" data-sel="${sel.id}" data-v="${v}">${ic}<span class="nm">${nm}</span>${tag || "<span></span>"}<span class="ds">${ds}</span></button>`;
@@ -1288,6 +1326,8 @@
               v === "daylight" ? `<span class="tg rec">Best to read</span>` : "")).join("");
         document.getElementById("size-opts").innerHTML = Object.entries(SIZES).map(([v, z]) =>
           opt(sizeSel, v, `<span class="aa" aria-hidden="true" style="font-size:${z[1]}px">Aa</span>`, z[0], z[2])).join("");
+        document.getElementById("tips-opts").innerHTML = [["on", "Show", "Small “?” next to things: hover or tap for help"], ["off", "Hide", "Cleaner page. The Tutorial still explains everything"]].map(([v, nm, ds]) =>
+          opt(tipsSel, v, `<span class="aa" aria-hidden="true" style="font-size:16px">${v === "on" ? "?" : "–"}</span>`, nm, ds)).join("");
       }
       function place() {
         panel.style.left = "0px";
@@ -1306,7 +1346,7 @@
       btn.addEventListener("click", () => (panel.hidden ? open() : close(true)));
       panel.addEventListener("click", (e) => {
         const o = e.target.closest(".scn-opt"); if (!o) return;
-        const sel = document.getElementById(o.dataset.sel);
+        const sel = o.dataset.sel === "tips" ? tipsSel : document.getElementById(o.dataset.sel);
         if (sel.value !== o.dataset.v) { sel.value = o.dataset.v; sel.dispatchEvent(new Event("change")); }
         build(); place();                 // stay open: you see the change right away
         panel.querySelector(`.scn-opt[data-sel="${sel.id}"][data-v="${o.dataset.v}"]`)?.focus({ preventScroll: true });
@@ -1406,6 +1446,15 @@
       const r = await withBusy("btn-inject-chaos", "⏳ Starting the bad update on QNX + opening Jira… (a few seconds)", () => fetch("/api/chaos/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "cpu_starvation" }) }).then(x => x.json()));
       renderReport(r);
       setWorkflowStep(2, true);
+      await refreshObservability();
+    }
+    // Start over: a page refresh cannot undo the bad update (it really runs on QNX), so this button does.
+    async function startOver() {
+      forgetSuggestions();
+      flipBack();
+      const r = await withBusy("btn-start-over", "⏳ Stopping the bad update on QNX…", () => fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile() }) }).then(x => x.json()));
+      renderReport(r);
+      setWorkflowStep(r.violation ? 2 : 1, Boolean(r.violation));
       await refreshObservability();
     }
     async function runBlindRandom() {

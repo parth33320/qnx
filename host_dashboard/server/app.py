@@ -41,6 +41,7 @@ from host_dashboard.server.qnx_bridge import (
     deploy_qnx_artifacts,
     run_qnx_probe,
     start_qnx_chaos,
+    stop_qnx_chaos,
     apply_qnx_remediation,
 )
 from qnx_sandbox_executor import deploy_to_prod_vm, runmask_to_core
@@ -178,6 +179,18 @@ async def inject_chaos(req: ChaosRequest):
     report["forge_synced"] = bool(issue_key)
     report["jira_issue_key"] = issue_key
     return report
+
+
+@app.post("/api/reset")
+def reset_demo(req: ChaosRequest):
+    """Start over: stop the bad update on QNX and forget this scenario's fault and waiting fixes.
+    The History (audit log) is kept."""
+    key = req.profile if req.profile in PROFILES else "automotive"
+    stop_qnx_chaos()
+    _STATE.pop(key, None)
+    for pid in [k for k, p in _PROPOSALS.items() if p.get("profile") == key]:
+        _PROPOSALS.pop(pid, None)
+    return get_telemetry(key)
 
 
 @app.post("/api/chaos/blind-random")

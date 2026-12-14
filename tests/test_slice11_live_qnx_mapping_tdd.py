@@ -173,3 +173,19 @@ def test_history_records_demo_or_real_qnx(tmp_path, monkeypatch):
     client.post("/api/optimize", json={"profile": "automotive", "ai_mode": "hybrid"})
     row = audit_store.list_audit_traces()[0]
     assert row["fix"]["measured_on"] in ("demo (simulated)",) or row["fix"]["measured_on"].startswith("real QNX")
+
+
+def test_start_over_stops_the_fault_and_forgets_waiting_fixes(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("QNX_AUDIT_DB", str(tmp_path / "a.db"))
+    monkeypatch.setattr(app_module, "_STATE", {})
+    monkeypatch.setattr(app_module, "_PROPOSALS", {})
+    stopped = []
+    monkeypatch.setattr(app_module, "stop_qnx_chaos", lambda: stopped.append(1) or True)
+    client = TestClient(app_module.app)
+    assert client.post("/api/chaos/inject", json={"profile": "automotive"}).json()["violation"]
+    client.post("/api/optimize", json={"profile": "automotive", "ai_mode": "hybrid"})
+    r = client.post("/api/reset", json={"profile": "automotive"}).json()
+    assert stopped and not r["violation"]
+    assert not app_module._PROPOSALS
