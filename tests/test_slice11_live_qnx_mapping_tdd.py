@@ -207,3 +207,33 @@ def test_pending_fix_survives_a_page_refresh(tmp_path, monkeypatch):
     assert client.get("/api/pending", params={"profile": "medical"}).json()["pending"] == []
     client.post("/api/hitl/approve", json={"proposal_id": opt["proposal_id"]})
     assert client.get("/api/pending", params={"profile": "automotive"}).json()["pending"] == []
+
+
+def test_reject_and_replaced_fixes_are_recorded(tmp_path, monkeypatch):
+    """A person can reject a waiting fix; approving one fix closes the other waiting fixes as replaced."""
+    from fastapi.testclient import TestClient
+    from host_dashboard.server import audit_store
+
+    monkeypatch.setenv("QNX_AUDIT_DB", str(tmp_path / "a.db"))
+    monkeypatch.setattr(app_module, "_STATE", {})
+    monkeypatch.setattr(app_module, "_PROPOSALS", {})
+    client = TestClient(app_module.app)
+    client.post("/api/chaos/inject", json={"profile": "automotive"})
+    a = client.post("/api/optimize", json={"profile": "automotive", "ai_mode": "hybrid"}).json()["proposal_id"]
+    b = client.post("/api/optimize", json={"profile": "automotive", "ai_mode": "hybrid"}).json()["proposal_id"]
+    c = client.post("/api/optimize", json={"profile": "automotive", "ai_mode": "hybrid"}).json()["proposal_id"]
+
+    assert client.post("/api/hitl/reject", json={"proposal_id": a}).json()["status"] == "REJECTED"
+    assert client.post("/api/hitl/reject", json={"proposal_id": a}).json()["status"] == "ERROR"  # already closed
+    client.post("/api/hitl/approve", json={"proposal_id": c})
+    assert client.get("/api/pending", params={"profile": "automotive"}).json()["pending"] == []
+    rows = {r["proposal_id"]: r for r in audit_store.list_audit_traces()}
+    assert rows[a]["closed_reason"] == "rejected" and not rows[a]["approved"]
+    assert rows[b]["closed_reason"] == "replaced" and not rows[b]["approved"]
+    assert rows[c]["approved"] and rows[c]["closed_reason"] is None
+
+
+def test_dashboard_page_is_never_cached():
+    from fastapi.testclient import TestClient
+    r = TestClient(app_module.app).get("/")
+    assert "no-store" in r.headers.get("cache-control", "")

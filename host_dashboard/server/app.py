@@ -35,6 +35,7 @@ from host_dashboard.server.forge_bridge import notify_forge_webhook, notify_forg
 from host_dashboard.server.audit_store import (
     save_proposal_trace,
     mark_proposal_approved,
+    mark_proposal_closed,
     list_audit_traces,
 )
 from host_dashboard.server.qnx_bridge import (
@@ -108,7 +109,8 @@ def health():
 @app.get("/")
 def dashboard():
     html_path = Path(__file__).resolve().parent.parent / "client" / "index.html"
-    return FileResponse(html_path)
+    # no-store: the browser must never show an old copy of the page after an update.
+    return FileResponse(html_path, headers={"Cache-Control": "no-store, max-age=0"})
 
 
 @app.get("/api/telemetry")
@@ -276,6 +278,16 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
     return resp
 
 
+@app.post("/api/hitl/reject")
+async def reject_hitl(req: ApproveRequest):
+    """A person says no: the fix is never applied to the real QNX, and History records the rejection."""
+    prop = _PROPOSALS.pop(req.proposal_id, None)
+    if not prop:
+        return {"status": "ERROR", "detail": "Proposal not found"}
+    mark_proposal_closed(req.proposal_id, "rejected")
+    return {"status": "REJECTED", "proposal_id": req.proposal_id}
+
+
 @app.get("/api/pending")
 def pending_fixes(profile: str = "automotive"):
     """Tested fixes still waiting for a person to approve (so a page refresh does not lose them)."""
@@ -317,6 +329,10 @@ async def approve_hitl(req: ApproveRequest):
     st["fault_injected"] = False
     st["max_latency_us"] = prop["verified_latency_us"]
     mark_proposal_approved(req.proposal_id)
+    # Only one fix can be applied: other waiting fixes for this problem are closed as "replaced".
+    for other in [k for k, p in _PROPOSALS.items() if p.get("profile") == prop["profile"]]:
+        _PROPOSALS.pop(other, None)
+        mark_proposal_closed(other, "replaced")
 
     jira_issue_key = st.pop("jira_issue_key", None)
     jira_done = await notify_forge_approval(
