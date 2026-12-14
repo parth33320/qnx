@@ -107,6 +107,9 @@ def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -
                 contender["pid"] = int(m.group(1))
                 contender["cpu_pct"] = float(m.group(2))
                 contender["priority"] = int(m.group(3))
+            pol = re.search(r"CONTENDER_SCHED=([a-z]+)", s)
+            if pol:
+                contender["sched"] = pol.group(1)  # e.g. "sporadic" when a CPU budget is active
             mask = re.search(r"CONTENDER_RUNMASK=(0x[0-9a-fA-F]+)", s)
             if mask:
                 contender["runmask"] = f"0x{int(mask.group(1), 16):02x}"
@@ -186,13 +189,17 @@ def build_qnx_apply_command(
     new_priority: int,
     cpu_runmask: str,
     contender_bin: str = "/tmp/chaos_workload",
+    budget_pct: Optional[int] = None,
 ) -> str:
-    """Builds the native QNX 8.0 command to isolate contender onto Core 1 at safe priority."""
+    """Builds the native QNX 8.0 command to isolate contender onto Core 1 at safe priority.
+    With budget_pct, the APS-style CPU budget is enforced with QNX sporadic scheduling."""
+    from qnx_sandbox_executor import sporadic_priority_arg
     core_id = 1 if cpu_runmask.lower() in ("0x02", "0x2") else 0
+    prio_arg = sporadic_priority_arg(new_priority, budget_pct) if budget_pct is not None else str(int(new_priority))
     return (
         f"slay -f -Q {int(target_pid)} 2>/dev/null; "
         f"slay -f -Q chaos_workload 2>/dev/null; "
-        f"on -C {core_id} -p {int(new_priority)} {contender_bin} {int(new_priority)} 15 >/dev/null 2>&1 &"
+        f"on -C {core_id} -p {prio_arg} {contender_bin} {int(new_priority)} 15 >/dev/null 2>&1 &"
     )
 
 
@@ -205,6 +212,7 @@ def apply_qnx_remediation(fix: Dict[str, Any]) -> bool:
             target_pid=int(fix.get("target_pid", 0)),
             new_priority=int(fix.get("new_priority", 10)),
             cpu_runmask=str(fix.get("cpu_runmask", "0x02")),
+            budget_pct=fix.get("aps_budget_pct"),
         )
         rc, _, _ = _exec_ssh(cmd, timeout=10)
         return rc == 0

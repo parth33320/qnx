@@ -51,6 +51,24 @@ def runmask_to_core(runmask: Any, default: int = 1) -> int:
     return (mask & -mask).bit_length() - 1
 
 
+SPORADIC_PERIOD_MS = 20  # CPU budget window: budget_ms out of every 20 ms
+
+
+def sporadic_priority_arg(priority: int, budget_pct: Any) -> str:
+    """QNX 8.0 has no APS, so the APS-style CPU budget is enforced with POSIX sporadic
+    scheduling (`on -p <prio>s:<low>:<max_repl>:<period_ms>:<budget_ms>`): the program may run
+    at <prio> for budget_ms in every period, then QNX drops it to <low> (background) until refilled."""
+    prio = max(2, int(priority))
+    try:
+        pct = int(budget_pct)
+    except (TypeError, ValueError):
+        return str(prio)
+    pct = max(5, min(50, pct))
+    budget_ms = max(1, round(SPORADIC_PERIOD_MS * pct / 100))
+    low = max(1, min(5, prio - 1))
+    return f"{prio}s:{low}:4:{SPORADIC_PERIOD_MS}:{budget_ms}"
+
+
 def build_qnx_remediation_command(policy: Dict[str, Any], deadline_us: float = 16000) -> str:
     """Convert the AI policy into real QNX 8.0 commands.
 
@@ -61,10 +79,11 @@ def build_qnx_remediation_command(policy: Dict[str, Any], deadline_us: float = 1
     safety_core = int(policy.get("safety_core", 0))
     contender_prio = int(policy.get("contender_priority", 10))
     run_seconds = int(policy.get("contender_seconds", 120))
+    prio_arg = sporadic_priority_arg(contender_prio, policy.get("aps_budget_pct")) if policy.get("aps_budget_pct") is not None else str(contender_prio)
 
     return (
         "slay -f -Q chaos_workload 2>/dev/null; slay -f -Q safety_cluster 2>/dev/null; "
-        f"on -C {target_core} -p {contender_prio} /tmp/chaos_workload {contender_prio} {run_seconds} "
+        f"on -C {target_core} -p {prio_arg} /tmp/chaos_workload {contender_prio} {run_seconds} "
         ">/dev/null 2>&1 & "
         "sleep 1; "
         f"on -C {safety_core} /tmp/safety_cluster {int(deadline_us)} 30"

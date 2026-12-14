@@ -13,10 +13,13 @@ CLINE=""
 CPID=$(pidin -p chaos_workload -F "%a" 2>/dev/null | awk 'NR==2{print $1}')
 if [ -n "$CPID" ]; then
   CPRIO=$(pidin -p chaos_workload 2>/dev/null | awk 'NR==2{gsub(/[^0-9]/,"",$4); print $4}')
+  # Scheduling policy letter after the priority (pidin: 10s = sporadic CPU budget, 24r = round robin, 24f = FIFO)
+  CPOL=$(pidin -p chaos_workload 2>/dev/null | awk 'NR==2{p=$4; gsub(/[0-9]/,"",p); print p}')
+  case "$CPOL" in s) CSCHED=sporadic;; r) CSCHED=roundrobin;; f) CSCHED=fifo;; *) CSCHED=other;; esac
   CMASK=$(pidin -p chaos_workload rmasks 2>/dev/null | awk '/Runmask/{print $3; exit}')
   EL=$(echo "$OUT" | sed -n 's/.*"elapsed_us":\([0-9]*\).*/\1/p')
   CCPU=$(awk -v a="$U0" -v b="$U1" -v e="$EL" 'BEGIN{ if (a != "" && b != "" && e > 0) { c = (b - a) * 100000000 / e; if (c > 100) c = 100; if (c < 0) c = 0; printf "%.1f", c } else printf "0.0" }')
-  CLINE="CONTENDER_PID=$CPID CONTENDER_CPU=$CCPU CONTENDER_PRIO=${CPRIO:-24} CONTENDER_RUNMASK=${CMASK:-0x1}"
+  CLINE="CONTENDER_PID=$CPID CONTENDER_CPU=$CCPU CONTENDER_PRIO=${CPRIO:-24} CONTENDER_RUNMASK=${CMASK:-0x1} CONTENDER_SCHED=$CSCHED"
 fi
 UNAME=$(uname -a)
 echo "$OUT"

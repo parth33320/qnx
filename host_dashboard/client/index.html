@@ -1142,7 +1142,7 @@
         : `<div class="lane-seg seg-safety" style="width:32%;">✓ ${safetyName} (Isolated)</div><div class="lane-seg seg-idle" style="width:68%;">68% Deterministic Headroom Free</div>`;
 
       const core1Segs = isolatedContenders.length > 0
-        ? `<div class="lane-seg seg-isolated" style="width:62%;">🛡️ ${isolatedContenders.map(c => `${c.name} [${c.runmask}]`).join(" · ")}</div><div class="lane-seg seg-idle" style="width:38%;">Moved off core 0</div>`
+        ? `<div class="lane-seg seg-isolated" style="width:62%;">🛡️ ${isolatedContenders.map(c => `${c.name} [${c.runmask}]`).join(" · ")}</div><div class="lane-seg seg-idle" style="width:38%;">Moved off core 0 · CPU budget</div>`
         : `<div class="lane-seg seg-idle" style="width:100%;">Standby SMP Core (Ready for Isolation)</div>`;
 
       document.getElementById("cpu-swimlanes").innerHTML = `
@@ -1185,7 +1185,7 @@
               <dt>Suggested at</dt><dd>${when(t.created_at)}</dd>
               <dt>Approved</dt><dd>${t.approved ? `Yes, by a person${t.approved_at ? ` at ${when(t.approved_at)}` : ""}` : "No (nothing was changed on the real QNX)"}</dd>
               ${pids.length ? `<dt>Programs (PID)</dt><dd>${pids.map(esc).join(", ")}</dd>` : ""}
-              <dt>Technical</dt><dd>runmask ${esc(f.cpu_runmask || "—")}, priority ${esc(f.new_priority ?? "—")}</dd>
+              <dt>Technical</dt><dd>runmask ${esc(f.cpu_runmask || "—")}, priority ${esc(f.new_priority ?? "—")}${f.aps_budget_pct != null ? `, CPU budget ${esc(f.aps_budget_pct)}% (sporadic scheduling)` : ""}</dd>
               <dt>ID</dt><dd><code>${esc(t.proposal_id)}</code></dd>
             </dl>
             ${f.diagnosis ? `<p class="why"><b>Why (the AI’s own words):</b> ${esc(f.diagnosis)}</p>` : ""}
@@ -1272,7 +1272,7 @@
       document.getElementById("btn-blind-random").style.display = (!b && isBlind) ? "block" : "none";
       document.getElementById("btn-ai-optimize").style.display = b ? "block" : "none";
       document.getElementById("btn-start-over").style.display = b ? "block" : "none";
-      document.getElementById("proc-list").innerHTML = (data.contenders || []).map(c => `<tr class="proc-item"><td><strong>${c.name}</strong>${c.pid ? "" : " <span style='opacity:.7;'>(not running)</span>"}</td><td>${c.pid || "—"}</td><td>${c.cpu_pct}%</td><td>${c.priority}</td><td>${c.runmask}</td></tr>`).join("");
+      document.getElementById("proc-list").innerHTML = (data.contenders || []).map(c => `<tr class="proc-item"><td><strong>${c.name}</strong>${c.pid ? "" : " <span style='opacity:.7;'>(not running)</span>"}</td><td>${c.pid || "—"}</td><td>${c.cpu_pct}%</td><td>${c.priority}${c.sched === "sporadic" ? ` <span style="opacity:.75;" title="QNX sporadic scheduling: a CPU budget is active">(budget)</span>` : ""}</td><td>${c.runmask}</td></tr>`).join("");
     }
 
     const LIVE_KPI_NOTE = "\n\nLive QNX mode:\n• Deadline Misses and Timing Wobble are real numbers measured on QNX.\n• Timing Wobble = slowest check minus fastest check.\n• CPU reserve and Prio Inversions show \u201c\u2014\u201d because live QNX does not measure them.";
@@ -1601,10 +1601,10 @@
         }
         document.getElementById("ai-source").textContent = `${cleanSource(opt.fix.source)} · ${opt.fix.inference_ms} ms`;
         document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
-        document.getElementById("spec-grid").innerHTML = `<div class="spec-chip"><span>Isolated</span>${(opt.fix.policies || [opt.fix]).length} PID(s)</div><div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}${coresFromMask(opt.fix.cpu_runmask) ? ` (${coresFromMask(opt.fix.cpu_runmask)})` : ""}</div><div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div><div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>`;
+        document.getElementById("spec-grid").innerHTML = `<div class="spec-chip"><span>Isolated</span>${(opt.fix.policies || [opt.fix]).length} PID(s)</div><div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}${coresFromMask(opt.fix.cpu_runmask) ? ` (${coresFromMask(opt.fix.cpu_runmask)})` : ""}</div><div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div>${opt.fix.aps_budget_pct != null ? `<div class="spec-chip" title="APS-style CPU budget. QNX 8.0 has no APS, so QNX enforces it with sporadic scheduling: priority ${opt.fix.new_priority} for ${opt.fix.aps_budget_pct}% of every 20 ms, then a low background priority."><span>CPU budget</span>${opt.fix.aps_budget_pct}% (sporadic)</div>` : ""}<div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>`;
         const pols = opt.fix.policies || [opt.fix];
         document.getElementById("ai-plain").textContent = opt.sandbox_verified
-          ? `In plain words: move the ${pols.length === 1 ? "noisy program" : pols.length + " noisy programs"} to CPU ${coresFromMask(opt.fix.cpu_runmask) || opt.fix.cpu_runmask} with priority ${opt.fix.new_priority}, so the safety program keeps core 0 to itself. Tested on the sandbox QNX: ${Number(opt.after_latency_us).toLocaleString()} µs. A person must approve before it goes live.`
+          ? `In plain words: move the ${pols.length === 1 ? "noisy program" : pols.length + " noisy programs"} to CPU ${coresFromMask(opt.fix.cpu_runmask) || opt.fix.cpu_runmask} with priority ${opt.fix.new_priority}${opt.fix.aps_budget_pct != null ? ` and a CPU budget of ${opt.fix.aps_budget_pct}% (QNX sporadic scheduling: after its budget, QNX moves it to the back of the line)` : ""}, so the safety program keeps core 0 to itself. Tested on the sandbox QNX: ${Number(opt.after_latency_us).toLocaleString()} µs. A person must approve before it goes live.`
           : "In plain words: the AI could not find a fix that passed the sandbox test, so nothing will be changed. A person must look at this.";
         document.getElementById("ai-diff").innerHTML = (opt.attempts || []).map(a => `<div class="attempt-line">${a.passed ? "✅" : "⚠️"} Attempt ${a.attempt} [${a.actor}]: ${a.measured_latency_us} µs (${a.fix.cpu_runmask}, Prio ${a.fix.new_priority})</div>`).join("");
         document.getElementById("hitl-approve-btn").style.display = (opt.escalated || !opt.sandbox_verified) ? "none" : "block";

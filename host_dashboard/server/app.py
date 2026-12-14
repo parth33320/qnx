@@ -124,6 +124,7 @@ def get_telemetry(profile: str = "automotive"):
         if live_c.get("pid", 0) > 0:
             st["contenders"][0]["pid"] = live_c["pid"]
             st["contenders"][0]["priority"] = live_c.get("priority", st["contenders"][0]["priority"])
+            st["contenders"][0]["sched"] = live_c.get("sched")  # "sporadic" = QNX CPU budget is active
             st["contenders"][0]["runmask"] = live_c.get("runmask", st["contenders"][0]["runmask"])
             st["contenders"][0]["cpu_pct"] = live_c.get("cpu_pct", st["contenders"][0]["cpu_pct"])
         else:
