@@ -55,7 +55,7 @@ def test_integration_qnx_bridge_live_ssh_mock():
         "CONTENDER_PID=502 CONTENDER_CPU=24.5 CONTENDER_PRIO=10\n"
     )
 
-    with patch.dict(os.environ, {"QNX_HOST": "127.0.0.1", "QNX_PORT": "2222", "QNX_USER": "root"}), \
+    with patch.dict(os.environ, {"QNX_HOST": "127.0.0.1", "QNX_PORT": "2222", "QNX_USER": "root", "DEMO_MODE": "0"}), \
          patch("host_dashboard.server.qnx_bridge._exec_ssh", return_value=(0, fake_ssh_stdout, "")) as mock_ssh:
         result = run_qnx_probe(deadline_us=16000, contender_name="driver_cam_ai")
         assert result is not None

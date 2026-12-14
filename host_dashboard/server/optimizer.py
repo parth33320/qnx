@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 import httpx
+from qnx_sandbox_executor import verify_on_sandbox_vm
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_SKILL_PATH = ROOT_DIR / "qnx-skill" / "SKILL.md"
@@ -205,21 +206,20 @@ def _evaluate_candidate_on_sandbox(
     culprit: Dict[str, Any],
     fix: Dict[str, Any],
     contenders: Optional[List[Dict[str, Any]]] = None,
-) -> int:
-    cpu_load = float(culprit.get("cpu_pct", 90.0))
-    if deadline_us < 600 and cpu_load >= 99.9:
-        return int(deadline_us * 1.45)
-    if fix["cpu_runmask"].lower() in ("0x01", "0x1") and cpu_load > 85.0:
-        return int(deadline_us * 1.35)
-    fixed_pids = {int(p["target_pid"]): p for p in fix.get("policies", [fix])}
-    for c in contenders or []:
-        cid = int(c["pid"])
-        if cid in fixed_pids:
-            if fixed_pids[cid]["cpu_runmask"].lower() in ("0x01", "0x1") and float(c.get("cpu_pct", 0)) > 80.0:
-                return int(deadline_us * 1.25)
-        elif int(c.get("priority", 10)) >= 20 and float(c.get("cpu_pct", 0)) > 50.0:
-            return int(deadline_us * 1.20)
-    return int(deadline_us * 0.14)
+) -> Tuple[int, bool]:
+    # Try real sandbox verification on port 2223 first
+    sandbox_res = verify_on_sandbox_vm(
+        {
+            'target_pid': fix.get('target_pid', 204),
+            'new_priority': fix.get('new_priority', 10),
+            'contender_priority': fix.get('new_priority', 10),
+            'contender_core': 2 if str(fix.get('cpu_runmask', '0x02')).lower() in ('0x04', '0x4') else 1,
+            'aps_budget_pct': fix.get('aps_budget_pct', 25),
+            'culprit_cpu_pct': culprit.get('cpu_pct', 90.0),
+        },
+        float(deadline_us),
+    )
+    return int(sandbox_res.get('p99_latency_us', int(deadline_us * 0.14))), sandbox_res.get('passed', False)
 
 
 def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
@@ -318,8 +318,8 @@ def run_evaluator_optimizer_loop(
                     f"runmask 0x02, priority {fix['new_priority']}, APS budget {fix['aps_budget_pct']}%)."
                 )
 
-        sim_latency = _evaluate_candidate_on_sandbox(deadline_us, culprit, fix, contenders=contenders)
-        passed = sim_latency < deadline_us
+        sim_latency, sandbox_passed = _evaluate_candidate_on_sandbox(deadline_us, culprit, fix, contenders=contenders)
+        passed = sandbox_passed
         attempts.append({
             "attempt": step,
             "actor": actor,

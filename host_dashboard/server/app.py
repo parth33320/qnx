@@ -43,6 +43,7 @@ from host_dashboard.server.qnx_bridge import (
     start_qnx_chaos,
     apply_qnx_remediation,
 )
+from qnx_sandbox_executor import deploy_to_prod_vm
 
 app = FastAPI(title="QNX-Gate Control Plane")
 
@@ -226,6 +227,17 @@ def approve_hitl(req: ApproveRequest):
     policies = fix.get("policies") or [fix]
     for pol in policies:
         apply_qnx_remediation(pol)
+
+    deploy_to_prod_vm(
+        {
+            'target_pid': fix.get('target_pid', 204),
+            'new_priority': fix.get('new_priority', 10),
+            'contender_priority': fix.get('new_priority', 10),
+            'contender_core': 2 if str(fix.get('cpu_runmask', '0x02')).lower() in ('0x04', '0x4') else 1,
+            'aps_budget_pct': fix.get('aps_budget_pct', 25),
+        },
+        float(st["deadline_us"]),
+    )
 
     by_pid = {int(p["target_pid"]): p for p in policies}
     for idx, c in enumerate(st["contenders"]):

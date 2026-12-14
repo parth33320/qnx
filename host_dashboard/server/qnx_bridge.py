@@ -12,6 +12,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 def _qnx_target_configured() -> bool:
+    # In DEMO_MODE=1, never attempt live SSH even if QNX_HOST is set
+    if os.environ.get("DEMO_MODE") == "1":
+        return False
     return bool(os.environ.get("QNX_HOST", "").strip())
 
 
