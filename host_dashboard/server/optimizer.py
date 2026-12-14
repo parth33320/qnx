@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 import httpx
-from qnx_sandbox_executor import verify_on_sandbox_vm
+from qnx_sandbox_executor import verify_on_sandbox_vm, runmask_to_core
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_SKILL_PATH = ROOT_DIR / "qnx-skill" / "SKILL.md"
@@ -213,7 +213,7 @@ def _evaluate_candidate_on_sandbox(
             'target_pid': fix.get('target_pid', 204),
             'new_priority': fix.get('new_priority', 10),
             'contender_priority': fix.get('new_priority', 10),
-            'contender_core': 2 if str(fix.get('cpu_runmask', '0x02')).lower() in ('0x04', '0x4') else 1,
+            'contender_core': runmask_to_core(fix.get('cpu_runmask', '0x02')),
             'aps_budget_pct': fix.get('aps_budget_pct', 25),
             'culprit_cpu_pct': culprit.get('cpu_pct', 90.0),
         },

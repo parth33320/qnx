@@ -43,9 +43,20 @@ from host_dashboard.server.qnx_bridge import (
     start_qnx_chaos,
     apply_qnx_remediation,
 )
-from qnx_sandbox_executor import deploy_to_prod_vm
+from qnx_sandbox_executor import deploy_to_prod_vm, runmask_to_core
 
 app = FastAPI(title="QNX-Gate Control Plane")
+
+
+@app.on_event("startup")
+def _deploy_programs_to_qnx() -> None:
+    """Copy safety_cluster, chaos_workload and trace_collector.sh to each live QNX VM (prod + sandbox)."""
+    if os.environ.get("DEMO_MODE") == "1" or not os.environ.get("QNX_HOST", "").strip():
+        return
+    ports = [os.environ.get("QNX_PORT", "2222").strip(), os.environ.get("QNX_SANDBOX_PORT", "").strip()]
+    for port in dict.fromkeys(p for p in ports if p):
+        ok = deploy_qnx_artifacts(port=port)
+        print(f"[QNX-Gate] Deploy QNX programs to port {port}: {'OK' if ok else 'FAILED'}")
 
 _STATE: Dict[str, Dict[str, Any]] = {}
 _PROPOSALS: Dict[str, Dict[str, Any]] = {}
@@ -109,6 +120,8 @@ def get_telemetry(profile: str = "automotive"):
         live_c = live["contenders"][0]
         if live_c.get("pid", 0) > 0:
             st["contenders"][0]["pid"] = live_c["pid"]
+            st["contenders"][0]["priority"] = live_c.get("priority", st["contenders"][0]["priority"])
+            st["contenders"][0]["runmask"] = live_c.get("runmask", st["contenders"][0]["runmask"])
 
     report = analyze_telemetry(
         profile=st["profile"],
@@ -117,6 +130,8 @@ def get_telemetry(profile: str = "automotive"):
         max_latency_us=st["max_latency_us"],
         contenders=st["contenders"],
     )
+    if live:
+        report["misses"] = int(live.get("misses", report["misses"]))  # real count from safety_cluster
     report["label"] = st["label"]
     report["recall_risk_usd"] = st["recall_risk_usd"]
     report["twin_kind"] = st["twin_kind"]
@@ -235,7 +250,7 @@ async def approve_hitl(req: ApproveRequest):
             "target_pid": fix.get("target_pid", 204),
             "new_priority": fix.get("new_priority", 10),
             "contender_priority": fix.get("new_priority", 10),
-            "contender_core": 2 if str(fix.get("cpu_runmask", "0x02")).lower() in ("0x04", "0x4") else 1,
+            "contender_core": runmask_to_core(fix.get("cpu_runmask", "0x02")),
             "aps_budget_pct": fix.get("aps_budget_pct", 25),
         },
         float(st["deadline_us"]),

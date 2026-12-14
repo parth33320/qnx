@@ -40,22 +40,35 @@ def run_qnx_ssh(host: str, port: int, remote_cmd: str, timeout: int = 8) -> subp
     return subprocess.run(ssh_cmd, capture_output=True, text=True, timeout=timeout)
 
 
-def build_qnx_remediation_command(policy: Dict[str, Any]) -> str:
-    """Convert Gemini JSON policy into real QNX 8.0 Neutrino scheduling/affinity commands."""
-    target_core = int(policy.get("contender_core", policy.get("core_affinity", 3)))
-    safety_core = int(policy.get("safety_core", 0))
-    safety_prio = int(policy.get("priority", 240))
-    contender_prio = int(policy.get("contender_priority", 10))
-    aps_budget = int(policy.get("aps_budget_pct", 75))
+def runmask_to_core(runmask: Any, default: int = 1) -> int:
+    """QNX runmask -> CPU core number (0x01 -> 0, 0x02 -> 1, 0x04 -> 2, 0x08 -> 3)."""
+    try:
+        mask = int(str(runmask), 16)
+    except (TypeError, ValueError):
+        return default
+    if mask <= 0:
+        return default
+    return (mask & -mask).bit_length() - 1
 
-    cmds = [
-        "slay -f chaos_workload || true",
-        "slay -f safety_cluster || true",
-        f"aps modify -b {aps_budget} safety_part 2>/dev/null || true",
-        f"on -C {target_core} -p {contender_prio} /root/chaos_workload >/tmp/chaos.log 2>&1 &",
-        f"on -C {safety_core} -p {safety_prio} /root/safety_cluster --samples 200 --json",
-    ]
-    return " && ".join(cmds)
+
+def build_qnx_remediation_command(policy: Dict[str, Any], deadline_us: float = 16000) -> str:
+    """Convert the AI policy into real QNX 8.0 commands.
+
+    Restarts chaos_workload on the policy's core and priority (`on -C <core> -p <prio>`),
+    then measures safety_cluster on its own core. safety_cluster prints one JSON line.
+    """
+    target_core = int(policy.get("contender_core", policy.get("core_affinity", 1)))
+    safety_core = int(policy.get("safety_core", 0))
+    contender_prio = int(policy.get("contender_priority", 10))
+    run_seconds = int(policy.get("contender_seconds", 120))
+
+    return (
+        "slay -f -Q chaos_workload 2>/dev/null; slay -f -Q safety_cluster 2>/dev/null; "
+        f"on -C {target_core} -p {contender_prio} /tmp/chaos_workload {contender_prio} {run_seconds} "
+        ">/dev/null 2>&1 & "
+        "sleep 1; "
+        f"on -C {safety_core} /tmp/safety_cluster {int(deadline_us)} 30"
+    )
 
 
 def parse_safety_cluster_output(stdout: str, deadline_us: float) -> Optional[Dict[str, Any]]:
@@ -65,7 +78,7 @@ def parse_safety_cluster_output(stdout: str, deadline_us: float) -> Optional[Dic
         if line.startswith("{") and line.endswith("}"):
             try:
                 data = json.loads(line)
-                p99 = float(data.get("p99_us", data.get("p99_latency_us", 0)))
+                p99 = float(data.get("p99_us", data.get("p99_latency_us", data.get("max_latency_us", 0))))
                 misses = int(data.get("deadline_misses", data.get("misses", 0)))
                 jitter = float(data.get("jitter_us", round(p99 * 0.12, 2)))
                 cpu_pct = float(data.get("safety_cpu_pct", 82.0))
@@ -111,12 +124,12 @@ def verify_on_sandbox_vm(policy: Dict[str, Any], deadline_us: float) -> Dict[str
     is_first_attempt = _attempt_counter == 1
 
     if is_qemu_port_open(SANDBOX_HOST, SANDBOX_PORT):
-        cmd = build_qnx_remediation_command(policy)
+        cmd = build_qnx_remediation_command({**policy, "contender_seconds": 10}, deadline_us)
         try:
-            proc = run_qnx_ssh(SANDBOX_HOST, SANDBOX_PORT, cmd, timeout=10)
+            proc = run_qnx_ssh(SANDBOX_HOST, SANDBOX_PORT, cmd, timeout=20)
             parsed = parse_safety_cluster_output(proc.stdout, deadline_us)
             if parsed:
-                parsed["execution_mode"] = "LIVE_SANDBOX_QEMU_2223"
+                parsed["execution_mode"] = f"LIVE_SANDBOX_QEMU_{SANDBOX_PORT}"
                 parsed["prod_untouched"] = True
                 parsed["command_executed"] = cmd
                 _attempt_counter = 0
@@ -175,9 +188,9 @@ def deploy_to_prod_vm(policy: Dict[str, Any], deadline_us: float) -> Dict[str, A
     Applies the Sandbox-verified policy to Prod QEMU (port 2222) and confirms live Prod telemetry.
     """
     if is_qemu_port_open(PROD_HOST, PROD_PORT):
-        cmd = build_qnx_remediation_command(policy)
+        cmd = build_qnx_remediation_command(policy, deadline_us)
         try:
-            proc = run_qnx_ssh(PROD_HOST, PROD_PORT, cmd, timeout=10)
+            proc = run_qnx_ssh(PROD_HOST, PROD_PORT, cmd, timeout=20)
             parsed = parse_safety_cluster_output(proc.stdout, deadline_us)
             if parsed:
                 parsed["execution_mode"] = "LIVE_PROD_QEMU_2222"

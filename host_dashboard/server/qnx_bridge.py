@@ -27,10 +27,10 @@ def _ssh_base_args() -> List[str]:
     ]
 
 
-def _exec_ssh(remote_cmd: str, timeout: int = 15) -> Tuple[int, str, str]:
+def _exec_ssh(remote_cmd: str, timeout: int = 15, port: Optional[str] = None) -> Tuple[int, str, str]:
     """Executes a command on QNX 8.0 QEMU using Windows OpenSSH."""
     host = os.environ.get("QNX_HOST", "127.0.0.1").strip()
-    port = os.environ.get("QNX_PORT", "2222").strip()
+    port = str(port or os.environ.get("QNX_PORT", "2222")).strip()
     user = os.environ.get("QNX_USER", "root").strip()
 
     cmd = [
@@ -45,14 +45,14 @@ def _exec_ssh(remote_cmd: str, timeout: int = 15) -> Tuple[int, str, str]:
     return proc.returncode, proc.stdout, proc.stderr
 
 
-def deploy_qnx_artifacts(qnx_target_dir: Optional[Path] = None) -> bool:
+def deploy_qnx_artifacts(qnx_target_dir: Optional[Path] = None, port: Optional[str] = None) -> bool:
     """Streams compiled QNX 8.0 binaries and trace_collector.sh to /tmp on QEMU via SSH."""
     if not _qnx_target_configured():
         return False
 
     base = qnx_target_dir or (Path(__file__).resolve().parents[2] / "qnx-target")
     host = os.environ.get("QNX_HOST", "127.0.0.1").strip()
-    port = os.environ.get("QNX_PORT", "2222").strip()
+    port = str(port or os.environ.get("QNX_PORT", "2222")).strip()
     user = os.environ.get("QNX_USER", "root").strip()
 
     files = [base / "safety_cluster", base / "chaos_workload", base / "trace_collector.sh"]
@@ -77,7 +77,7 @@ def deploy_qnx_artifacts(qnx_target_dir: Optional[Path] = None) -> bool:
             if res.returncode != 0:
                 return False
 
-        rc, _, _ = _exec_ssh("chmod +x /tmp/safety_cluster /tmp/chaos_workload /tmp/trace_collector.sh")
+        rc, _, _ = _exec_ssh("chmod +x /tmp/safety_cluster /tmp/chaos_workload /tmp/trace_collector.sh", port=port)
         return rc == 0
     except Exception:
         return False
@@ -104,6 +104,9 @@ def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -
                 contender["pid"] = int(m.group(1))
                 contender["cpu_pct"] = float(m.group(2))
                 contender["priority"] = int(m.group(3))
+            mask = re.search(r"CONTENDER_RUNMASK=(0x[0-9a-fA-F]+)", s)
+            if mask:
+                contender["runmask"] = f"0x{int(mask.group(1), 16):02x}"
 
     return {
         "pid": metrics["pid"],
