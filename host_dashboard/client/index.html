@@ -227,6 +227,17 @@
     .audit-tag.ok { color: var(--success); border: 1px solid var(--success); }
     .audit-tag.wait { color: var(--muted-foreground); border: 1px dashed var(--border); }
     .audit-tag.pend { color: var(--amber); border: 1px solid var(--amber); }
+    .hist-count { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; height: 1.5em; margin-left: 6px; padding: 0 5px; border-radius: 999px; background: var(--amber); color: #1a1205; font-size: .8em; font-weight: 800; }
+    .hist-count[hidden] { display: none; }
+    .pending-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+    .pending-list .pending-empty { color: var(--muted-foreground); font-size: 13px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: 12px; }
+    .pending-item { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--amber); background: color-mix(in oklab, var(--amber) 8%, transparent); }
+    .pending-item .pi-top { font-weight: 800; }
+    .pending-item .pi-sub { grid-column: 1; font-size: 12.5px; color: var(--muted-foreground); }
+    .pending-item button { grid-row: 1 / span 2; grid-column: 2; padding: 10px 14px; font-size: 13.5px; }
+    @media (max-width: 480px) { .pending-item { grid-template-columns: 1fr; } .pending-item button { grid-row: auto; grid-column: 1; } }
+    [data-theme="daylight"] .pending-item { background: #fffbeb; border-color: #b45309; }
+    [data-theme="daylight"] .pending-item .pi-sub, [data-theme="daylight"] .pending-list .pending-empty { color: #334155; }
     [data-theme="daylight"] .audit-tag.pend { background: #fef3c7; color: #78350f; border-color: #b45309; }
     [data-theme="daylight"] .audit-tag.ok { background: #dcfce7; color: #14532d; border-color: #166534; }
     [data-theme="daylight"] .audit-tag.wait { color: #334155; border-color: #64748b; }
@@ -521,7 +532,7 @@
       </div>
       <div class="nav-group">
         <span class="tip tip-down-right" data-tip="History:&#10;• Every AI fix suggestion, with its numbers and whether a person approved it.&#10;• What the AI learned from its past mistakes.">?</span>
-        <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 History</button>
+        <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 History<span id="hist-count" class="hist-count" hidden title="Fixes waiting for your approval"></span></button>
       </div>
       <div class="nav-group">
         <button type="button" id="tour-btn" class="pill-btn" onclick="QnxTour.start()" title="Show the step-by-step tour again">❓ Tutorial</button>
@@ -686,6 +697,9 @@
   <div id="drawer-bg" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="obs-drawer" class="drawer">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3>📋 History</h3><button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button></div>
+    <div class="drawer-sec pending-sec"><div class="drawer-label">⏳ Waiting for your approval</div>
+      <p class="drawer-help">Fixes the AI tested on the sandbox QNX that nobody has approved yet. Nothing changes on the real QNX until you approve.</p>
+      <ul id="pending-list" class="obs-list pending-list"><li class="pending-empty">Nothing is waiting. To get a fix: “Send a bad update”, then “Let AI find a fix”.</li></ul></div>
     <div class="drawer-sec"><div class="drawer-label">📋 Every decision, saved (audit log)</div>
       <p class="drawer-help">Each time the AI suggests a fix, it is saved here with the numbers, the AI’s reasons and whether a person approved it. Click one to see everything.</p>
       <ul id="audit-trace-list" class="obs-list audit-list"><li>No proposals audited yet.</li></ul></div>
@@ -1218,6 +1232,26 @@
       }
       if (currentProposalId && !pendingOpts[currentProposalId] && !aiSuggestions.some((s) => s.opt.proposal_id === currentProposalId)) currentProposalId = null;
       renderSuggestionList();
+      renderPendingList(list);
+    }
+    // "Waiting for your approval" list at the top of History, and the number on the History button.
+    function renderPendingList(list) {
+      const ul = document.getElementById("pending-list"), cnt = document.getElementById("hist-count");
+      cnt.hidden = !list.length; cnt.textContent = list.length;
+      if (!list.length) { ul.innerHTML = `<li class="pending-empty">Nothing is waiting. To get a fix: “Send a bad update”, then “Let AI find a fix”.</li>`; return; }
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      ul.innerHTML = list.slice().reverse().map((o) => {
+        const f = o.fix || {}, core = coresFromMask(f.cpu_runmask) || f.cpu_runmask;
+        return `<li class="pending-item"><span class="pi-top">${Number(o.before_latency_us).toLocaleString()} µs → ${Number(o.after_latency_us).toLocaleString()} µs (tested)</span>` +
+          `<span class="pi-sub">Move to ${esc(core)}, priority ${esc(f.new_priority)}${f.aps_budget_pct != null ? `, CPU budget ${esc(f.aps_budget_pct)}%` : ""} · ${esc(cleanSource(f.source))} · <code>${esc(o.proposal_id)}</code></span>` +
+          `<button type="button" class="btn-approve" data-pid="${esc(o.proposal_id)}">📝 Review and approve</button></li>`;
+      }).join("");
+      ul.querySelectorAll("button[data-pid]").forEach((b) => b.addEventListener("click", () => {
+        const opt = pendingOpts[b.dataset.pid]; if (!opt) return;
+        toggleDrawer(false);
+        if (!aiSuggestions.some((s) => s.opt.proposal_id === opt.proposal_id)) aiSuggestions.unshift({ opt, time: "from History" });
+        showSuggestion(opt);
+      }));
     }
     function openPending() {
       const s = aiSuggestions.find((x) => x.opt.proposal_id === currentProposalId);
