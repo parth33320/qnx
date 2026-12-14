@@ -94,7 +94,7 @@
     .viz-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .viz-title-wrap { display: inline-flex; align-items: center; gap: 6px; }
     .viz-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted-foreground); }
-    .viz-stat { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 800; color: var(--foreground); }
+    .viz-stat { font-family: inherit; font-size: 12px; font-weight: 700; color: var(--foreground); }
 
     /* Exact 30-Sample Waffle Grid (1 square = 1 real safety_cluster check) */
     .matrix-toggle { display: inline-flex; background: var(--panel-strong); border: 1px solid var(--border); border-radius: 999px; padding: 2px; margin-bottom: 8px; }
@@ -113,11 +113,30 @@
     [data-theme="daylight"] .db-limit { border-left-color: #92400e; }
     .sla-limit-tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; color: var(--amber); white-space: nowrap; }
     .db-row { position: relative; z-index: 3; }
+    .db-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 11.5px; color: var(--muted-foreground); margin: -4px 0 4px; }
+    .db-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .db-legend .lg-limit { width: 0; height: 13px; border-left: 2px dashed var(--amber); }
+    [data-theme="daylight"] .db-legend .lg-limit { border-left-color: #92400e; }
+    .db-legend .lg-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .db-legend .lg-dot.before { background: var(--destructive); }
+    .db-legend .lg-dot.after { background: var(--success); }
+    .db-nums { font-size: 11.5px; color: var(--muted-foreground); margin-top: 7px; font-variant-numeric: tabular-nums; }
+    .db-nums b { color: var(--foreground); font-weight: 700; }
+    .db-note { margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px dashed var(--border); font-size: 12px; line-height: 1.45; color: var(--muted-foreground); }
+    .db-note:empty { display: none; }
+    [data-theme="daylight"] .db-legend, [data-theme="daylight"] .db-nums, [data-theme="daylight"] .db-note { color: #334155; }
+    [data-theme="daylight"] .db-note { border-color: #94a3b8; }
     .db-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
     .db-track { position: relative; height: 14px; background: var(--track); border-radius: 999px; }
     .db-bar { position: absolute; top: 5px; height: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--success), var(--destructive)); opacity: 0.9; }
     .db-dot { position: absolute; top: 50%; width: 11px; height: 11px; border-radius: 50%; transform: translate(-50%, -50%); border: 1.5px solid var(--card); z-index: 4; }
     .db-dot.before { background: var(--destructive); }
+    .db-dot[data-tip] { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+    .db-dot[data-tip]::before { content: ""; position: absolute; inset: -9px; border-radius: 50%; }  /* bigger hover/tap area */
+    .db-dot.is-hot, .db-dot[data-tip]:focus-visible { transform: translate(-50%, -50%) scale(1.45); box-shadow: 0 0 0 3px color-mix(in oklab, var(--foreground) 35%, transparent); outline: none; z-index: 6; }
+    .db-tip { position: absolute; z-index: 20; transform: translate(-50%, -100%); margin-top: -12px; padding: 7px 10px; border-radius: 9px; background: #0b1120; color: #f8fafc; border: 1px solid var(--border); font-size: 12px; font-weight: 500; line-height: 1.4; width: max-content; max-width: 100%; text-align: left; pointer-events: none; box-shadow: 0 8px 22px rgba(0,0,0,.35); }
+    .db-tip[hidden] { display: none; }
+    [data-theme="daylight"] .db-tip { background: #ffffff; color: #0f172a; border: 1.5px solid #0b5cad; }
     .db-dot.after { background: var(--success); }
     .db-val-left { position: absolute; top: 50%; transform: translate(-100%, -50%); padding-right: 8px; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 800; color: var(--success); white-space: nowrap; }
     .db-val-right { position: absolute; top: 50%; transform: translate(0%, -50%); padding-left: 8px; font-family: ui-monospace, monospace; font-size: 10px; font-weight: 800; color: var(--danger-text); white-space: nowrap; }
@@ -578,8 +597,12 @@
               <span class="viz-stat" id="dumbbell-stat">All Metrics Safe</span>
             </div>
             <div class="dumbbell-wrap" id="dumbbell-chart">
-              <div class="sla-limit-line"><span class="sla-limit-tag">LIMIT</span></div>
+              <div class="db-legend" aria-hidden="true">
+                <span><i class="lg-limit"></i>Limit</span><span><i class="lg-dot before"></i>Before the fix</span><span><i class="lg-dot after"></i>After the fix</span>
+              </div>
               <div id="dumbbell-rows"></div>
+              <div class="db-tip" id="db-tip" role="tooltip" hidden></div>
+              <p class="db-note" id="dumbbell-note"></p>
             </div>
           </div>
         </div>
@@ -953,8 +976,11 @@
           aps_headroom_pct: data.qnx_live ? null : Number(data.aps_headroom_pct ?? 18),
           samples_us: data.samples_us || null,
         };
-        verifiedAfterSnapshot = null;
-        matrixView = "before";
+        // Keep the AI's tested result (green "after" dot) while its fix waits for approval.
+        if (!(verifiedAfterSnapshot && verifiedAfterSnapshot.fromSandbox && currentProposalId)) {
+          verifiedAfterSnapshot = null;
+          matrixView = "before";
+        }
       } else if (lastFaultSnapshot) {
         verifiedAfterSnapshot = {
           max_latency_us: curLat,
@@ -1007,8 +1033,6 @@
       // True Linear 0% - 200% SLA Scale (100% SLA sits at exact 50% center)
       const maxScale = Math.max(200, Math.ceil(((lastFaultSnapshot?.max_latency_us || curLat) / deadline) * 115));
       const slaLinePct = (100 / maxScale) * 100;
-      document.querySelector(".sla-limit-line").style.left = `${slaLinePct}%`;
-      document.querySelector(".sla-limit-tag").style.left = `${slaLinePct}%`;
 
       const toTrackPct = (slaPct) => Math.max(12, Math.min(88, (slaPct / maxScale) * 100));
       const baseSnap = lastFaultSnapshot || {
@@ -1019,12 +1043,12 @@
 
       const rows = [
         {
-          name: "Slowest answer",
+          name: "Slowest answer", bUs: baseSnap.max_latency_us, aUs: verifiedAfterSnapshot ? verifiedAfterSnapshot.max_latency_us : null,
           bSla: Math.round((baseSnap.max_latency_us / deadline) * 100),
           aSla: verifiedAfterSnapshot ? Math.round((verifiedAfterSnapshot.max_latency_us / deadline) * 100) : null,
         },
         {
-          name: "Timing wobble",
+          name: "Timing wobble", bUs: baseSnap.jitter_us, aUs: (verifiedAfterSnapshot && verifiedAfterSnapshot.jitter_us != null) ? verifiedAfterSnapshot.jitter_us : null,
           bSla: Math.round((baseSnap.jitter_us / deadline) * 100),
           aSla: (verifiedAfterSnapshot && verifiedAfterSnapshot.jitter_us != null) ? Math.round((verifiedAfterSnapshot.jitter_us / deadline) * 100) : null,
         },
@@ -1032,13 +1056,35 @@
       // CPU Partition Load is only shown when it is known (demo mode). Live QNX does not measure it yet.
       if (baseSnap.aps_headroom_pct != null) {
         rows.push({
-          name: "CPU share used",
+          name: "CPU share used", demoOnly: true,
           bSla: Math.round(100 - baseSnap.aps_headroom_pct + 35),
           aSla: (verifiedAfterSnapshot && verifiedAfterSnapshot.aps_headroom_pct != null) ? Math.round(100 - verifiedAfterSnapshot.aps_headroom_pct + 15) : null,
         });
       }
 
       document.getElementById("dumbbell-stat").textContent = isBlocked ? "Over limit" : (verifiedAfterSnapshot ? "Fixed ✓" : "Under limit");
+      // Small gray line under each bar with the real numbers behind the %.
+      const usTxt = (v) => `${Math.round(Number(v)).toLocaleString()} µs`;
+      const limTxt = `limit ${usTxt(deadline)}`;
+      const msTxt = (v) => `${(Number(v) / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} ms`;
+      const limMs = msTxt(deadline);
+      const dotTip = (m, which, sla, us) => {
+        const head = `${m.name}, ${which}`;
+        if (m.demoOnly || us == null || isNaN(Number(us))) return `${head}|${sla}% of its limit (demo estimate)`;
+        return `${head}|${usTxt(us)} = ${msTxt(us)} · ${sla}% of the ${limMs} limit`;
+      };
+      const dotAttrs = (m, which, sla, us) => `tabindex="0" role="img" data-tip="${dotTip(m, which, sla, us).replace(/"/g, "&quot;")}" aria-label="${dotTip(m, which, sla, us).replace("|", ": ").replace(/"/g, "&quot;")}"`;
+      const nums = (m) => m.demoOnly
+        ? `<div class="db-nums">Demo estimate (not measured on QNX)</div>`
+        : (m.bUs == null || isNaN(Number(m.bUs))) ? ""
+        : (m.aSla === null
+            ? `<div class="db-nums"><b>${usTxt(m.bUs)}</b> · ${limTxt}</div>`
+            : `<div class="db-nums">Before <b>${usTxt(m.bUs)}</b> → after <b>${usTxt(m.aUs)}</b> · ${limTxt}</div>`);
+      document.getElementById("dumbbell-note").textContent = verifiedAfterSnapshot
+        ? "Red dot = during the problem. Green dot = after the AI fix, tested on the sandbox QNX. Left of the dashed line = on time."
+        : isBlocked
+          ? "After the AI tests a fix, a green “after” dot appears on each bar, so you can compare."
+          : "Everything is on time. Send a bad update to see the problem (red) and then the AI fix (green) here.";
       document.getElementById("dumbbell-rows").innerHTML = rows.map(m => {
         const bPos = toTrackPct(m.bSla);
         if (m.aSla === null) {
@@ -1052,9 +1098,10 @@
               <div class="db-meta"><span>${m.name}</span><span style="opacity:0.75;">${m.bSla > 100 ? "Too slow" : "OK"}</span></div>
               <div class="db-track">
                 <i class="db-limit" style="left:${slaLinePct}%"></i>
-                <div class="db-dot ${dotClass}" style="left:${bPos}%;"></div>
+                <div class="db-dot ${dotClass}" style="left:${bPos}%;" ${dotAttrs(m, isBlocked ? "now (during the problem)" : "now", m.bSla, m.bUs)}></div>
                 ${labelHtml}
               </div>
+              ${nums(m)}
             </div>`;
         }
         const aPos = toTrackPct(m.aSla);
@@ -1067,10 +1114,11 @@
               <i class="db-limit" style="left:${slaLinePct}%"></i>
               <div class="db-bar" style="left:${left}%;width:${width}%;"></div>
               <span class="db-val-left" style="left:${aPos}%;">${m.aSla}%</span>
-              <div class="db-dot after" style="left:${aPos}%;" title="After Fix: ${m.aSla}% SLA"></div>
-              <div class="db-dot before" style="left:${bPos}%;" title="Before Fix: ${m.bSla}% SLA"></div>
+              <div class="db-dot after" style="left:${aPos}%;" ${dotAttrs(m, "after the fix", m.aSla, m.aUs)}></div>
+              <div class="db-dot before" style="left:${bPos}%;" ${dotAttrs(m, "before the fix", m.bSla, m.bUs)}></div>
               <span class="db-val-right" style="left:${bPos}%;">${m.bSla}%</span>
             </div>
+            ${nums(m)}
           </div>`;
       }).join("");
 
@@ -1457,6 +1505,32 @@
       setWorkflowStep(r.violation ? 2 : 1, Boolean(r.violation));
       await refreshObservability();
     }
+    // Before vs. After: hover, tap or Tab to a dot to see its real time (µs and ms) and % of the limit.
+    (function DumbbellTips() {
+      const wrap = document.getElementById("dumbbell-chart"), tip = document.getElementById("db-tip");
+      let hot = null;
+      function show(dot) {
+        if (hot && hot !== dot) hot.classList.remove("is-hot");
+        hot = dot; dot.classList.add("is-hot");
+        const [h, v] = dot.dataset.tip.split("|");
+        tip.innerHTML = ""; const b = document.createElement("b"); b.textContent = h; tip.append(b, document.createElement("br"), v || "");
+        tip.hidden = false;
+        const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+        const w = wrap.getBoundingClientRect(), d = dot.getBoundingClientRect();
+        const half = tip.offsetWidth / 2, wInner = w.width / z;
+        let x = (d.left + d.width / 2 - w.left) / z;
+        x = Math.max(half, Math.min(wInner - half, x));        // keep the whole message inside the box
+        tip.style.left = x + "px"; tip.style.top = ((d.top - w.top) / z) + "px";
+      }
+      function hide() { if (hot) hot.classList.remove("is-hot"); hot = null; tip.hidden = true; }
+      wrap.addEventListener("mouseover", (e) => { const d = e.target.closest(".db-dot[data-tip]"); if (d) show(d); });
+      wrap.addEventListener("mouseout", (e) => { if (e.target.closest(".db-dot[data-tip]") && !e.relatedTarget?.closest?.(".db-dot[data-tip]")) hide(); });
+      wrap.addEventListener("focusin", (e) => { const d = e.target.closest(".db-dot[data-tip]"); if (d) show(d); });
+      wrap.addEventListener("focusout", hide);
+      wrap.addEventListener("click", (e) => { const d = e.target.closest(".db-dot[data-tip]"); if (d) { e.stopPropagation(); hot === d ? hide() : show(d); } });
+      document.addEventListener("click", (e) => { if (hot && !wrap.contains(e.target)) hide(); });
+      window.addEventListener("scroll", hide, true);
+    })();
     async function runBlindRandom() {
       forgetSuggestions();
       flipBack();
