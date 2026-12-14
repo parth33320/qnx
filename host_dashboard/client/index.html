@@ -100,7 +100,7 @@
     .w-cell { height: 18px; border-radius: 4px; background: var(--success); opacity: 0.92; display: flex; align-items: center; justify-content: center; font-family: ui-monospace, monospace; font-size: 9px; font-weight: 800; color: var(--cell-ink); }
     .w-cell.miss { background: var(--destructive); color: #fff; opacity: 1; }
 
-    /* True Linear 0% - 200% SLA Dumbbell Chart (100% SLA dead-center at 50%) */
+    /* True Linear 0% - 200% Before vs. After (100% SLA dead-center at 50%) */
     .dumbbell-wrap { position: relative; display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
     .sla-limit-line { position: absolute; top: 4px; bottom: 0; left: 50%; width: 2px; border-left: 2px dashed var(--amber); z-index: 2; pointer-events: none; }
     .sla-limit-tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; color: var(--amber); white-space: nowrap; }
@@ -386,7 +386,7 @@
     <div class="exec-banner">
       <span id="scenario-title-tip" class="tip" data-tip="Automotive SDV Cockpit &amp; ADAS: Tests an over-the-air AI driver-camera update saturating CPU Core 0 and delaying forward-collision braking alerts (16,000 µs hard deadline).">?</span>
       <h1 class="exec-title" id="exec-industry">Automotive SDV Cockpit &amp; ADAS</h1>
-      <span class="risk-badge" id="risk-sub">$650M Recall Exposure</span>
+      <span class="risk-badge" id="risk-sub">$650M recall risk</span>
     </div>
     <div class="rail-wrap">
       <div class="with-tip">
@@ -404,23 +404,23 @@
         <div class="hero-top">
           <div id="gate-badge" class="status-pill status-ok">✓ SAFE TO DEPLOY</div>
           <div style="display:inline-flex;align-items:center;gap:6px;">
-            <span class="tip tip-down-right" data-tip="What is SLA Limit?&#10;• SLA (Service Level Agreement) is the strict maximum reaction time allowed before a safety hazard occurs.&#10;• Under SLA Limit (Green): Plenty of safety margin left.&#10;• Over SLA Limit (Red): System is reacting too slowly and blocks software release.">?</span>
-            <div id="sla-summary-pill" class="sla-headline">88% Under SLA Limit</div>
+            <span class="tip tip-down-right" data-tip="What is the limit?&#10;• The limit is the longest the safety program may ever take to answer. Slower than that = dangerous.&#10;• Engineers call this limit the SLA.&#10;• Green “below the limit”: safe, with time to spare.&#10;• Red “over the limit”: too slow, so the update is stopped.">?</span>
+            <div id="sla-summary-pill" class="sla-headline">88% below the limit</div>
           </div>
         </div>
 
         <div style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
-          <span class="tip" data-tip="How Fast is a Microsecond (µs)?&#10;• 1,000 µs = 1 millisecond (a human eye blink takes 300,000 µs).&#10;• This number shows the slowest reaction time recorded during safety checks.&#10;• Staying below the Hard Safety Deadline means the product is safe to ship.&#10;• With live QNX, every refresh is a brand-new real measurement, so the number changes a little each time (like a stopwatch). What matters is that it stays under the deadline.">?</span>
+          <span class="tip" data-tip="How Fast is a Microsecond (µs)?&#10;• 1,000 µs = 1 millisecond (a human eye blink takes 300,000 µs).&#10;• This number is the slowest answer out of 30 safety checks.&#10;• Below the limit = safe to send the update.&#10;• With live QNX, every refresh is a brand-new real measurement, so the number changes a little each time (like a stopwatch). What matters is that it stays under the deadline.">?</span>
           <div id="lat-val" class="latency-big" aria-live="polite">-- µs</div>
         </div>
-        <div id="deadline-val" class="deadline-caption">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
+        <div id="deadline-val" class="deadline-caption">Slowest answer time. Limit: 16,000 µs (16 ms)</div>
         <div class="cta-stack">
           <div id="step1-actions" class="with-tip">
-            <span class="tip" data-tip="Test Triggers:&#10;• Deploy Buggy OTA: Simulates a bad update saturating Core 0 and opens a Jira bug.&#10;• Blind Stress Test (in top menu): Spawns 2-4 random unnamed apps to prove AI generalizes.">?</span>
-            <button id="btn-inject-chaos" class="btn-danger" style="flex:1;" onclick="injectChaos()">⚡ Deploy Buggy OTA</button>
+            <span class="tip" data-tip="Test Triggers:&#10;• Send a bad update: starts a program that keeps the safety program’s CPU core busy (like a heavy camera app), and opens a Jira ticket.&#10;• Random Stress Test (scenario menu): starts 2–4 random programs with no names, to show the AI still finds the fix.">?</span>
+            <button id="btn-inject-chaos" class="btn-danger" style="flex:1;" onclick="injectChaos()">⚡ Send a bad update</button>
             <button id="btn-blind-random" class="btn-danger" style="flex:1;display:none;" onclick="runBlindRandom()">🎲 Run Blind Stress Test</button>
           </div>
-          <button id="btn-ai-optimize" class="btn-shine" style="display:none;width:100%;" onclick="runOptimize()">✨ AI Tune &amp; Verify</button>
+          <button id="btn-ai-optimize" class="btn-shine" style="display:none;width:100%;" onclick="runOptimize()">✨ Let AI find a fix</button>
         </div>
 
         <!-- CEO & Executive Visuals: Single Interactive 1,000-Check Grid + SLA Dumbbell Chart -->
@@ -446,13 +446,13 @@
           <div class="viz-panel" id="dumbbell-panel">
             <div class="viz-header">
               <div class="viz-title-wrap">
-                <span id="dumbbell-tip" class="tip" data-tip="How to Read the SLA Dumbbell Chart:&#10;• All metrics are normalized against the 100% SLA Limit (dashed amber vertical line).&#10;• Red Dot = Fault reading (right of dashed line = SLA breach).&#10;• Green Dot = Appears only after AI Tune &amp; Verify proves the fix works (left of dashed line = safe).&#10;• Bar Gradient (Red → Green): Shows the risk reduction once verified.">?</span>
+                <span id="dumbbell-tip" class="tip" data-tip="How to read Before vs. After:&#10;• The dashed line is the limit.&#10;• Red dot = during the problem. Right of the line = too slow.&#10;• Green dot = after the AI fix (shown only once the fix is tested). Left of the line = safe.&#10;• The bar between them shows how much better it got.">?</span>
                 <span class="viz-title">Before vs. After</span>
               </div>
               <span class="viz-stat" id="dumbbell-stat">All Metrics Safe</span>
             </div>
             <div class="dumbbell-wrap" id="dumbbell-chart">
-              <div class="sla-limit-line"><span class="sla-limit-tag">100% SLA LIMIT</span></div>
+              <div class="sla-limit-line"><span class="sla-limit-tag">LIMIT</span></div>
               <div id="dumbbell-rows"></div>
             </div>
           </div>
@@ -514,7 +514,7 @@
         <div id="ai-diff"></div>
         <div class="cta-row" style="margin-top:18px;">
           <button type="button" class="btn-soft" onclick="flipBack()">← Back to Telemetry</button>
-          <button id="hitl-approve-btn" class="btn-approve" onclick="approveFix()">✓ Approve &amp; Unlock</button>
+          <button id="hitl-approve-btn" class="btn-approve" onclick="approveFix()">✓ Approve the fix</button>
         </div>
       </section>
     </div>
@@ -523,7 +523,7 @@
   <div id="drawer-bg" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="obs-drawer" class="drawer">
     <div style="display:flex;justify-content:space-between;align-items:center;"><h3>Observability &amp; Memory</h3><button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button></div>
-    <div class="drawer-sec"><div class="drawer-label">🧠 What the AI learned from past mistakes</div><ul id="learned-rules-list" class="obs-list"><li>No failure rules recorded yet. Run AI Tune &amp; Verify to generate rules.</li></ul></div>
+    <div class="drawer-sec"><div class="drawer-label">🧠 What the AI learned from past mistakes</div><ul id="learned-rules-list" class="obs-list"><li>No failure rules recorded yet. Run “Let AI find a fix” to generate rules.</li></ul></div>
     <div class="drawer-sec"><div class="drawer-label">📋 Every decision, saved (audit log)</div><ul id="audit-trace-list" class="obs-list"><li>No proposals audited yet.</li></ul></div>
   </aside>
 
@@ -539,42 +539,42 @@
       automotive: {
         scenario: "Automotive SDV Cockpit & ADAS: Tests an over-the-air AI driver-camera update hogging Processor Lane 0 and delaying forward-collision braking alerts (16 ms safety limit).",
         matrix: "30 Real Brake & Collision Checks (1:1 Samples):\n• Each numbered square (1–30) is 1 actual forward-collision radar check.\n• Green Square = Brake alert fired within 16 ms.\n• Red Square = Brake warning lagged behind radar as the car approached a stopped vehicle.\n• Toggle 'After Fix' once verified to see all 30 checks turn green.",
-        dumbbell: "SLA Dumbbell Chart (Automotive Brake Alerts):\n• Dashed Line (100% SLA): The 16 ms limit before a brake alert is dangerously late. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast the radar-to-brake warning fires compared to 16 ms.\n• Timing Wobble: Erratic lag spikes on the dashboard screen when the AI camera interrupts braking checks.\n• CPU Partition Load: How close the AI camera app is to starving the car's reserved safety lane.",
+        dumbbell: "Before vs. After (Automotive Brake Alerts):\n• Dashed line: The 16 ms limit before a brake alert is dangerously late. Red = Before fix, Green = After fix.\n• Slowest answer: How fast the radar-to-brake warning fires compared to 16 ms.\n• Timing Wobble: Erratic lag spikes on the dashboard screen when the AI camera interrupts braking checks.\n• CPU share used: How close the AI camera app is to starving the car's reserved safety lane.",
         kpi: "4 Safety Health Numbers (Automotive Example):\n• Deadline Misses: How many of the 30 brake alerts arrived later than 16 ms (must be 0).\n• Timing Wobble: Unpredictable delay swings between consecutive brake checks.\n• APS Headroom: Reserved processor space left free for emergency braking (higher is safer).\n• Prio Inversions: Times the AI camera update cut in line ahead of the brake alert.",
         proc: "All 3 Competing Background Apps (Automotive):\n• driver_cam_ai: AI driver-monitoring camera hogging CPU.\n• ota_pkg_unpacker: Over-the-air software installer causing priority delays.\n• adas_lidar_logger: Lidar sensor data recorder flooding memory.\n• PID / CPU / Prio / Mask: Tracking ID, processor share, urgency rank, and separate CPU lane (0x02/0x04) used to isolate all 3 apps."
       },
       medical: {
         scenario: "ICU Ventilator Control Loop: Tests hospital record uploads clogging memory and delaying patient oxygen-pressure adjustments (5 ms safety limit).",
         matrix: "30 Real Ventilator Breath Checks (1:1 Samples):\n• Each numbered square (1–30) is 1 actual patient airway-pressure check.\n• Green Square = Oxygen pressure adjusted within 5 ms.\n• Red Square = Breath delivery stalled while hospital records uploaded.\n• Toggle 'After Fix' once verified to see all 30 checks turn green.",
-        dumbbell: "SLA Dumbbell Chart (ICU Ventilator Breaths):\n• Dashed Line (100% SLA): The 5 ms limit for steady patient oxygen delivery. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast the ventilator adjusts airway pressure compared to 5 ms.\n• Timing Wobble: Irregular pauses between breaths when hospital uploads interrupt patient monitoring.\n• CPU Partition Load: How close hospital telemetry traffic is to starving the ventilator's reserved safety lane.",
+        dumbbell: "Before vs. After (ICU Ventilator Breaths):\n• Dashed line: The 5 ms limit for steady patient oxygen delivery. Red = Before fix, Green = After fix.\n• Slowest answer: How fast the ventilator adjusts airway pressure compared to 5 ms.\n• Timing Wobble: Irregular pauses between breaths when hospital uploads interrupt patient monitoring.\n• CPU share used: How close hospital telemetry traffic is to starving the ventilator's reserved safety lane.",
         kpi: "4 Safety Health Numbers (ICU Ventilator Example):\n• Deadline Misses: How many of the 30 breath checks arrived later than 5 ms (must be 0).\n• Timing Wobble: Irregular timing swings between consecutive patient airway checks.\n• APS Headroom: Reserved processor space left free for breathing control (higher is safer).\n• Prio Inversions: Times hospital record uploads cut in line ahead of patient oxygen delivery.",
         proc: "All 3 Competing Background Apps (ICU Ventilator):\n• ehr_telemetry_sync: Hospital patient-record uploader.\n• dicom_stream_buf: Medical scan buffer hogging memory bandwidth.\n• alarm_cloud_relay: Remote nurse-station alert sync.\n• PID / CPU / Prio / Mask: Tracking ID, processor share, urgency rank, and separate CPU lane (0x02/0x04) used to isolate all 3 apps."
       },
       robotics: {
         scenario: "Factory Robot Collision Stop: Tests camera part-inspection bursts stalling emergency robot braking when a worker enters the zone (2 ms safety limit).",
         matrix: "30 Real Robot Emergency-Stop Checks (1:1 Samples):\n• Each numbered square (1–30) is 1 actual worker-proximity sensor check.\n• Green Square = Robot arm locked its brakes within 2 ms.\n• Red Square = Arm kept swinging past the safety boundary after a worker tripped the sensor.\n• Toggle 'After Fix' once verified to see all 30 checks turn green.",
-        dumbbell: "SLA Dumbbell Chart (Robot Emergency Stop):\n• Dashed Line (100% SLA): The 2 ms limit to lock robot brakes when a worker trips the sensor. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast the arm halts after a worker enters the safety zone compared to 2 ms.\n• Timing Wobble: Unpredictable extra arm swing caused when camera inspection interrupts brake checks.\n• CPU Partition Load: How close the vision camera app is to starving the robot's reserved safety lane.",
+        dumbbell: "Before vs. After (Robot Emergency Stop):\n• Dashed line: The 2 ms limit to lock robot brakes when a worker trips the sensor. Red = Before fix, Green = After fix.\n• Slowest answer: How fast the arm halts after a worker enters the safety zone compared to 2 ms.\n• Timing Wobble: Unpredictable extra arm swing caused when camera inspection interrupts brake checks.\n• CPU share used: How close the vision camera app is to starving the robot's reserved safety lane.",
         kpi: "4 Safety Health Numbers (Robot E-Stop Example):\n• Deadline Misses: How many of the 30 proximity checks arrived later than 2 ms (must be 0).\n• Timing Wobble: Erratic timing swings between consecutive safety-zone checks.\n• APS Headroom: Reserved processor space left free for emergency braking (higher is safer).\n• Prio Inversions: Times camera part-inspection cut in line ahead of the emergency stop.",
         proc: "All 3 Competing Background Apps (Robot E-Stop):\n• vision_defect_net: High-speed camera part-inspection AI.\n• opcua_plc_bridge: Factory floor PLC network sync.\n• torque_audit_spool: Motor torque logger writing diagnostic bursts.\n• PID / CPU / Prio / Mask: Tracking ID, processor share, urgency rank, and separate CPU lane (0x02/0x04) used to isolate all 3 apps."
       },
       aerospace: {
         scenario: "Avionics Flight Control Bus: Tests cabin satellite-Wi-Fi traffic delaying wing flap and rudder stability adjustments in turbulence (4 ms safety limit).",
         matrix: "30 Real Flight-Control Checks (1:1 Samples):\n• Each numbered square (1–30) is 1 actual wing/rudder stability check.\n• Green Square = Flight controls adjusted within 4 ms.\n• Red Square = Wing flaps and rudder responded sluggishly in turbulence during cabin Wi-Fi bursts.\n• Toggle 'After Fix' once verified to see all 30 checks turn green.",
-        dumbbell: "SLA Dumbbell Chart (Avionics Flight Control):\n• Dashed Line (100% SLA): The 4 ms limit for wing and rudder stability adjustments. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast wing flaps and rudder respond in turbulence compared to 4 ms.\n• Timing Wobble: Sluggish control-surface stuttering when cabin Wi-Fi bursts interrupt flight control.\n• CPU Partition Load: How close cabin satellite traffic is to starving the aircraft's reserved safety lane.",
+        dumbbell: "Before vs. After (Avionics Flight Control):\n• Dashed line: The 4 ms limit for wing and rudder stability adjustments. Red = Before fix, Green = After fix.\n• Slowest answer: How fast wing flaps and rudder respond in turbulence compared to 4 ms.\n• Timing Wobble: Sluggish control-surface stuttering when cabin Wi-Fi bursts interrupt flight control.\n• CPU share used: How close cabin satellite traffic is to starving the aircraft's reserved safety lane.",
         kpi: "4 Safety Health Numbers (Avionics Example):\n• Deadline Misses: How many of the 30 flight-control checks arrived later than 4 ms (must be 0).\n• Timing Wobble: Erratic timing swings between consecutive wing/rudder checks.\n• APS Headroom: Reserved processor space left free for flight stability (higher is safer).\n• Prio Inversions: Times cabin satellite traffic cut in line ahead of flight controls.",
         proc: "All 3 Competing Background Apps (Avionics):\n• cabin_satcom_sync: Passenger satellite Wi-Fi traffic handler.\n• arinc_health_mux: Non-critical cabin diagnostics collector.\n• blackbox_compress: Flight-data log compressor.\n• PID / CPU / Prio / Mask: Tracking ID, processor share, urgency rank, and separate CPU lane (0x02/0x04) used to isolate all 3 apps."
       },
       energy: {
         scenario: "Smart Grid Substation Breaker: Tests power-analytics workloads delaying protective surge-breaker trips during a line fault (3 ms safety limit).",
         matrix: "30 Real Power-Grid Surge Checks (1:1 Samples):\n• Each numbered square (1–30) is 1 actual substation surge-breaker check.\n• Green Square = Protective breaker tripped within 3 ms.\n• Red Square = Breaker tripped too late during a power surge, risking transformer damage.\n• Toggle 'After Fix' once verified to see all 30 checks turn green.",
-        dumbbell: "SLA Dumbbell Chart (Power-Grid Surge Breaker):\n• Dashed Line (100% SLA): The 3 ms limit to trip a substation breaker during a surge. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast the protective breaker trips a faulty power line compared to 3 ms.\n• Timing Wobble: Delayed surge-trip timing when grid analytics workloads interrupt breaker monitoring.\n• CPU Partition Load: How close grid analytics is to starving the substation's reserved safety lane.",
+        dumbbell: "Before vs. After (Power-Grid Surge Breaker):\n• Dashed line: The 3 ms limit to trip a substation breaker during a surge. Red = Before fix, Green = After fix.\n• Slowest answer: How fast the protective breaker trips a faulty power line compared to 3 ms.\n• Timing Wobble: Delayed surge-trip timing when grid analytics workloads interrupt breaker monitoring.\n• CPU share used: How close grid analytics is to starving the substation's reserved safety lane.",
         kpi: "4 Safety Health Numbers (Smart Grid Example):\n• Deadline Misses: How many of the 30 surge checks arrived later than 3 ms (must be 0).\n• Timing Wobble: Erratic timing swings between consecutive power-line checks.\n• APS Headroom: Reserved processor space left free for surge protection (higher is safer).\n• Prio Inversions: Times grid analytics cut in line ahead of the protective breaker.",
         proc: "All 3 Competing Background Apps (Smart Grid):\n• scada_analytics_ml: Grid load-forecasting ML model.\n• pmu_phasor_archiver: Power-quality waveform archiver.\n• iec61850_gw: Substation telemetry gateway.\n• PID / CPU / Prio / Mask: Tracking ID, processor share, urgency rank, and separate CPU lane (0x02/0x04) used to isolate all 3 apps."
       },
       blind: {
         scenario: "Blind Stress Test (Zero-Keyword Eval): Spawns 2 to 4 randomized unnamed background apps (anon_proc_*) to prove the AI fixes bottlenecks without industry hints.",
         matrix: "30 Real Anonymous Safety Checks (1:1 Samples):\n• Each numbered square (1–30) is 1 actual safety check under randomized unknown workloads.\n• Green Square = Responded within the hard safety limit.\n• Red Square = Reacted too late due to unknown background crowding.\n• Toggle 'After Fix' once verified to see all 30 checks turn green.",
-        dumbbell: "SLA Dumbbell Chart (Blind Stress Test):\n• Dashed Line (100% SLA): The strict safety time limit. Red = Before fix, Green = After fix.\n• Reaction Latency: Slowest safety-check response time compared to the limit.\n• Timing Wobble: Erratic timing swings caused by randomized unknown background apps.\n• CPU Partition Load: Processor crowding threatening the safety group's reserved lane.",
+        dumbbell: "Before vs. After (Blind Stress Test):\n• Dashed line: The strict safety time limit. Red = Before fix, Green = After fix.\n• Slowest answer: Slowest safety-check response time compared to the limit.\n• Timing Wobble: Erratic timing swings caused by randomized unknown background apps.\n• CPU share used: Processor crowding threatening the safety group's reserved lane.",
         kpi: "4 Safety Health Numbers (Blind Stress Test):\n• Deadline Misses: How many of the 30 checks missed the deadline (must be 0).\n• Timing Wobble: Unpredictable delay swings between consecutive safety checks.\n• APS Headroom: Reserved processor space left free for safety tasks (higher is safer).\n• Prio Inversions: Times an unknown background app cut in line ahead of the safety loop.",
         proc: "Competing Anonymous Apps (Blind Stress Test):\n• Process: Randomized unnamed background apps (anon_proc_*) competing with the safety loop.\n• PID: Exact tracking ID number used to isolate each noisy app.\n• CPU: Share of processor power that app is consuming.\n• Prio: Urgency rank (lower numbers keep background apps behind safety tasks).\n• Mask: Processor lane assignment (0x01 = Safety Lane 0, 0x02/0x04 = Separate Lanes 1–2)."
       }
@@ -666,13 +666,13 @@
       const ratioPct = Math.round((curLat / deadline) * 100);
       const headlineEl = document.getElementById("sla-summary-pill");
       if (isBlocked) {
-        headlineEl.textContent = `${Math.max(1, ratioPct - 100)}% OVER SLA LIMIT`;
+        headlineEl.textContent = `${Math.max(1, ratioPct - 100)}% over the limit`;
         headlineEl.style.color = "var(--danger-text)";
       } else {
         const underPct = Math.max(1, 100 - ratioPct);
         headlineEl.textContent = lastFaultSnapshot
-          ? `${Math.max(1, Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100) - 100)}% Over → ${underPct}% Under SLA`
-          : `${underPct}% Under SLA Limit`;
+          ? `${Math.max(1, Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100) - 100)}% over → now ${underPct}% below`
+          : `${underPct}% below the limit`;
         headlineEl.style.color = "var(--success)";
       }
 
@@ -682,7 +682,7 @@
       const misses30 = calcMisses30(activeSnap, deadline);
       buildSingleWaffle(misses30);
       const metCount = 30 - misses30;
-      document.getElementById("waffle-stat").textContent = `${metCount} / 30 Met (${((metCount / 30) * 100).toFixed(0)}%)`;
+      document.getElementById("waffle-stat").textContent = `${metCount} of 30 on time`;
       document.getElementById("matrix-mode-note").textContent = matrixView === "after" ? "After the fix" : (isBlocked ? "Fault active" : "Normal");
 
       // True Linear 0% - 200% SLA Scale (100% SLA sits at exact 50% center)
@@ -700,12 +700,12 @@
 
       const rows = [
         {
-          name: "Reaction Latency",
+          name: "Slowest answer",
           bSla: Math.round((baseSnap.max_latency_us / deadline) * 100),
           aSla: verifiedAfterSnapshot ? Math.round((verifiedAfterSnapshot.max_latency_us / deadline) * 100) : null,
         },
         {
-          name: "Timing Wobble",
+          name: "Timing wobble",
           bSla: Math.round((baseSnap.jitter_us / deadline) * 100),
           aSla: (verifiedAfterSnapshot && verifiedAfterSnapshot.jitter_us != null) ? Math.round((verifiedAfterSnapshot.jitter_us / deadline) * 100) : null,
         },
@@ -713,7 +713,7 @@
       // CPU Partition Load is only shown when it is known (demo mode). Live QNX does not measure it yet.
       if (baseSnap.aps_headroom_pct != null) {
         rows.push({
-          name: "CPU Partition Load",
+          name: "CPU share used",
           bSla: Math.round(100 - baseSnap.aps_headroom_pct + 35),
           aSla: (verifiedAfterSnapshot && verifiedAfterSnapshot.aps_headroom_pct != null) ? Math.round(100 - verifiedAfterSnapshot.aps_headroom_pct + 15) : null,
         });
@@ -730,7 +730,7 @@
             : `<span class="db-val-left" style="left:${bPos}%;">${m.bSla}%</span>`;
           return `
             <div class="db-row" style="margin-bottom:10px;">
-              <div class="db-meta"><span>${m.name}</span><span style="opacity:0.75;">${m.bSla > 100 ? "Over SLA" : "Under SLA"}</span></div>
+              <div class="db-meta"><span>${m.name}</span><span style="opacity:0.75;">${m.bSla > 100 ? "Too slow" : "OK"}</span></div>
               <div class="db-track">
                 <div class="db-dot ${dotClass}" style="left:${bPos}%;"></div>
                 ${labelHtml}
@@ -785,7 +785,7 @@
       const b = Boolean(data.violation || data.status === "BLOCKED");
       const badge = document.getElementById("gate-badge");
       badge.className = "status-pill " + (b ? "status-blocked" : "status-ok");
-      badge.textContent = b ? "⛔ OTA BLOCKED — DEADLINE BREACH" : "✓ SAFE TO DEPLOY";
+      badge.textContent = b ? "⛔ OTA BLOCKED: too slow" : "✓ SAFE TO DEPLOY";
       document.getElementById("vignette").className = "cine-layer cine-vignette" + (b ? " cine-tension" : "");
       const rawWrap = document.getElementById("qnx-raw-wrap");
       if (data.qnx_live && data.qnx_raw) { document.getElementById("qnx-raw").textContent = data.qnx_raw; rawWrap.style.display = "flex"; }
@@ -799,8 +799,8 @@
         qb.title = "Demo mode: no QNX connected, the numbers are simulated";
       }
       document.getElementById("lat-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
-      document.getElementById("deadline-val").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})` +
-        (data.qnx_live ? ` · measured on QNX at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "");
+      document.getElementById("deadline-val").textContent = `Slowest answer time. Limit: ${Number(data.deadline_us).toLocaleString()} µs (${Math.round(data.deadline_us / 1000)} ms)` +
+        (data.qnx_live ? ` · checked on QNX at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "");
       document.getElementById("exec-industry").textContent = data.label || "Safety-Critical RTOS";
       document.getElementById("risk-sub").textContent = data.recall_risk_usd || "";
       document.getElementById("kpi-misses").textContent = data.misses ?? (b ? 14 : 0);
@@ -828,7 +828,7 @@
       if (isBlind) {
         document.getElementById("exec-industry").textContent = "Blind Stress Test (Anonymized RTOS)";
         document.getElementById("risk-sub").textContent = "Zero-Keyword Generalization Eval";
-        document.getElementById("deadline-val").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (anon_rt_loop)`;
+        document.getElementById("deadline-val").textContent = `Slowest answer time. Limit: ${Number(data.deadline_us).toLocaleString()} µs (${Math.round(data.deadline_us / 1000)} ms)`;
         if (!b) {
           data.contenders = [
             { name: "anon_proc_201", pid: 201, cpu_pct: 11.4, priority: 10, runmask: "0x03" },
@@ -1070,7 +1070,7 @@
           matrixView = "after";
           if (latestData) renderCeoVisuals(latestData);
         }
-        document.getElementById("ai-source").textContent = `${opt.fix.source} · ${opt.fix.inference_ms}ms`;
+        document.getElementById("ai-source").textContent = `${String(opt.fix.source).replace("Offline Deterministic Playbook (No Cloud Key)", "Built-in fixer (no AI key set)")} · ${opt.fix.inference_ms} ms`;
         document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
         document.getElementById("spec-grid").innerHTML = `<div class="spec-chip"><span>Isolated</span>${(opt.fix.policies || [opt.fix]).length} PID(s)</div><div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}${coresFromMask(opt.fix.cpu_runmask) ? ` (${coresFromMask(opt.fix.cpu_runmask)})` : ""}</div><div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div><div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>`;
         const pols = opt.fix.policies || [opt.fix];
@@ -1085,7 +1085,7 @@
         await refreshObservability();
       } finally {
         btn.disabled = false;
-        btn.textContent = "✨ AI Tune & Verify";
+        btn.textContent = "✨ Let AI find a fix";
       }
     }
     async function approveFix() {
@@ -1178,14 +1178,14 @@
         { target: "#btn-inject-chaos", action: true, done: isBlocked, title: "Your turn: break it ⚡",
           text: "This button sends a bad update. It makes the safety program’s core very busy.",
           tech: "Starts chaos_workload on QNX: a busy-loop contender pinned to core 0 at a priority that competes with the safety task (`on -C 0 -p …`), and files a Jira issue.",
-          doText: "Click the glowing button “Deploy Buggy OTA”." },
+          doText: "Click the glowing button “Send a bad update”." },
         { target: ["#gate-badge", "#lat-val", "#deadline-val"], needs: isBlocked, title: "Blocked! 🔴",
           text: "The safety program was late. So the update is stopped. Good — the gate did its job.",
           tech: "Max latency now exceeds the SLA because the contender preempts / time-shares core 0. Gate state = OTA BLOCKED; jitter = max − min is shown in Engineer Details." },
         { target: "#btn-ai-optimize", action: true, done: () => shown($("#hitl-card")), title: "Your turn: let the AI fix it ✨",
           text: "The AI looks for a fix. It tries each idea on a test computer first, never on the real one.",
           tech: "Gemini proposes a policy (runmask + priority per contender). Each candidate is applied on the sandbox QNX VM and re-measured; failed attempts are fed back and saved as learned rules. Offline, a deterministic playbook is used.",
-          doText: "Click the glowing button “AI Tune & Verify”. Then wait a few seconds." },
+          doText: "Click the glowing button “Let AI find a fix”. Then wait a few seconds." },
         { target: "#ai-diff", title: "What the AI tried",
           text: "One line per try. ⚠️ = still too slow. ✅ = good enough.",
           tech: "Each attempt shows measured max latency on the sandbox, the runmask and priority used. Only a ✅ (≤ SLA) attempt can be approved." },
@@ -1195,7 +1195,7 @@
         { id: "approve", target: "#hitl-approve-btn", action: true, done: isSafe, title: "Your turn: approve ✓",
           text: "A person must say yes before the fix is used. That person is you!",
           tech: "Human-in-the-loop: approval is logged in the SQLite audit trail, then the policy is deployed to the production QNX VM and the probe runs again.",
-          doText: "Click the glowing button “Approve & Unlock”." },
+          doText: "Click the glowing button “Approve the fix”." },
         { target: ["#gate-badge", "#lat-val", "#deadline-val"], needs: () => approved && isSafe(), title: "Safe again! 🟢",
           text: "The fix is now on the real QNX computer. The safety program is on time again.",
           tech: "Post-apply probe on the production VM: max latency back under the SLA, gate = SAFE TO DEPLOY." },
