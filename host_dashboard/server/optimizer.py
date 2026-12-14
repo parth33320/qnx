@@ -137,10 +137,10 @@ def _sanitize_single_policy(
     runmask = str(raw_item.get("cpu_runmask", default_runmask))
     if not re.match(r"^0x[0-9a-fA-F]{1,4}$", runmask):
         runmask = default_runmask
-    strategy = str(raw_item.get("strategy") or ("SMP Core Isolation + APS Cap" if runmask != "0x01" else "Priority Inheritance + APS Cap"))
+    strategy = str(raw_item.get("strategy") or ("SMP Core Isolation + Priority Cap" if runmask != "0x01" else "Priority Lowering"))
     diagnosis = str(
         raw_item.get("diagnosis")
-        or f"[{strategy}] PID {pid}: runmask {runmask}, priority {prio}, APS CPU budget {budget}%."
+        or f"[{strategy}] PID {pid}: runmask {runmask}, priority {prio}."
     )
     return {
         "target_pid": pid,
@@ -292,7 +292,8 @@ def run_evaluator_optimizer_loop(
             f"Current Telemetry -> Deadline: {deadline_us}us | Measured: {telemetry['max_latency_us']}us | "
             f"Active Contenders ({len(anon_contenders)}): {json.dumps(anon_contenders)}.\n"
             f"Attempt {step} of {max_attempts}. Previous Critique: {critique or 'None (First attempt: choose minimal effective isolation)'}\n"
-            'Return ONLY valid JSON: {"target_pid": int, "new_priority": int (1-15), "cpu_runmask": "0x01"|"0x02"|"0x04", "aps_budget_pct": int (5-50), "diagnosis": str, "policies": [{"target_pid": int, "new_priority": int, "cpu_runmask": str, "aps_budget_pct": int}]}'
+            "QNX 8.0 has no adaptive partitioning (APS): fix only with the core (cpu_runmask, applied with on -C) and the priority (applied with -p). Do not mention APS.\n"
+            'Return ONLY valid JSON: {"target_pid": int, "new_priority": int (1-15), "cpu_runmask": "0x01"|"0x02"|"0x04", "diagnosis": str, "policies": [{"target_pid": int, "new_priority": int, "cpu_runmask": str}]}'
         )
 
         raw_llm, model_name = (None, "") if (step == max_attempts and used_cloud_model) else _call_llm_sync(prompt)
@@ -313,7 +314,7 @@ def run_evaluator_optimizer_loop(
                 n_isolated = len(fix.get("policies", [fix]))
                 fix["diagnosis"] = (
                     f"Attempt {step} [{actor}]: Isolated {n_isolated} contending process(es) (primary PID {fallback_pid} -> Core 1 "
-                    f"runmask 0x02, priority {fix['new_priority']}, APS budget {fix['aps_budget_pct']}%)."
+                    f"runmask 0x02, priority {fix['new_priority']})."
                 )
 
         sim_latency, sandbox_passed = _evaluate_candidate_on_sandbox(deadline_us, culprit, fix, contenders=contenders)

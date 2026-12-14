@@ -154,7 +154,7 @@ Options: `-QnxImage <ifs.bin>`, `-DiskImage <disk.vmdk>` (default: `%USERPROFILE
 | Process CPU / Prio / Mask | `pidin times`, `pidin`, `pidin rmasks` for `chaos_workload` |
 | AI fix check | the fix runs on the sandbox VM (port 2223) before you approve |
 | Approve | the same fix runs on the main VM (port 2222) |
-| APS Headroom, Prio Inversions | not measured yet: shown as "—" |
+| CPU reserve, Prio Inversions | not measured on live QNX: shown as "—" (QNX 8.0 has no APS, so the fix uses only `on -C` core isolation and `-p` priority) |
 
 To see on QNX itself exactly what the dashboard got, open an SSH window and run
 `while :; do clear; cat /tmp/latest_probe.txt; sleep 1; done` (each dashboard check saves its result there).
