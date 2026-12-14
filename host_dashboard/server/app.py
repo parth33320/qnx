@@ -237,7 +237,8 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
         after_us=verified_latency,
         deadline_us=st["deadline_us"],
         attempts=attempts,
-        fix=fix,
+        # History shows whether these numbers came from real QNX or from the demo twin.
+        fix=dict(fix, measured_on=(f"real QNX {before.get('qnx_version') or ''}".strip() if before.get("qnx_live") else "demo (simulated)")),
     )
     return {
         "proposal_id": proposal_id,

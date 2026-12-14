@@ -185,6 +185,31 @@
     .drawer-sec { margin-top: 22px; }
     .drawer-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted-foreground); margin-bottom: 8px; }
     ul.obs-list { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--muted-foreground); line-height: 1.6; }
+    .drawer { width: min(520px, 94vw); }
+    .drawer-help { font-size: 12.5px; color: var(--muted-foreground); margin: 0 0 10px; line-height: 1.5; }
+    [data-theme="daylight"] .drawer-help { color: #334155; }
+    ul.audit-list { list-style: none; padding: 0; display: grid; gap: 8px; color: var(--foreground); }
+    .audit-item { border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+    .audit-item[open] { border-color: var(--primary); }
+    .audit-item summary { cursor: pointer; list-style: none; padding: 10px 12px; display: grid; gap: 3px; }
+    .audit-item summary::-webkit-details-marker { display: none; }
+    .audit-item summary:hover { background: color-mix(in oklab, var(--primary) 8%, transparent); border-radius: 12px; }
+    .audit-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 700; font-size: 13.5px; }
+    .audit-sub { font-size: 12.5px; color: var(--muted-foreground); }
+    [data-theme="daylight"] .audit-sub { color: #334155; }
+    .audit-tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .audit-tag.ok { color: var(--success); border: 1px solid var(--success); }
+    .audit-tag.wait { color: var(--muted-foreground); border: 1px dashed var(--border); }
+    [data-theme="daylight"] .audit-tag.ok { background: #dcfce7; color: #14532d; border-color: #166534; }
+    [data-theme="daylight"] .audit-tag.wait { color: #334155; border-color: #64748b; }
+    .audit-body { padding: 0 12px 12px; font-size: 13px; line-height: 1.55; }
+    .audit-body dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 12px; margin: 0; }
+    .audit-body dt { color: var(--muted-foreground); font-weight: 600; }
+    [data-theme="daylight"] .audit-body dt { color: #334155; }
+    .audit-body dd { margin: 0; overflow-wrap: anywhere; }
+    .audit-body .why { margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; background: color-mix(in oklab, var(--paper-ink) 6%, transparent); font-size: 12.5px; }
+    .audit-body ol { margin: 4px 0 0; padding-left: 18px; }
+    @media (max-width: 480px) { .audit-body dl { grid-template-columns: 1fr; } .audit-body dt { margin-top: 4px; } }
 
     /* ---------- Readability: bigger small text in every theme ---------- */
     .viz-title { font-size: 12px; }
@@ -276,7 +301,10 @@
     .line-chart .lc-empty { font-size: 13px; color: var(--muted-foreground); padding: 28px 10px; text-align: center; line-height: 1.5; }
     .w-cell[title] { cursor: help; }
     .w-cell { transition: transform .12s ease, box-shadow .12s ease; }
-    .w-cell:hover { transform: translateY(-2px) scale(1.12); box-shadow: 0 0 0 2px var(--primary), 0 6px 14px rgba(0, 0, 0, .3); position: relative; z-index: 1; }
+    #waffle-panel { position: relative; }
+    .waffle-grid:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+    .w-cell[data-t] { cursor: help; }
+    .w-cell.active, .w-cell:hover { transform: translateY(-2px) scale(1.12); box-shadow: 0 0 0 2px var(--primary), 0 6px 14px rgba(0, 0, 0, .3); position: relative; z-index: 1; }
     .line-chart { position: relative; }
     .line-chart svg { cursor: crosshair; touch-action: pan-y; }
     .line-chart svg:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
@@ -286,7 +314,7 @@
     .line-chart circle.hover { stroke: var(--foreground); stroke-width: 2; }
     .lc-tip { position: absolute; z-index: 5; pointer-events: none; white-space: nowrap; font-size: 12.5px; font-weight: 700; line-height: 1.35;
       padding: 6px 9px; border-radius: 8px; background: var(--card); color: var(--foreground); border: 1px solid var(--border);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, .35); transform: translate(-50%, calc(-100% - 12px)); }
+      box-shadow: 0 8px 20px rgba(0, 0, 0, .35); transform: translateX(-50%); }
     .lc-tip .late { color: var(--danger-text); } .lc-tip .ok { color: var(--success); }
     [data-theme="daylight"] .lc-tip { background: #0f172a; color: #ffffff; border-color: #0f172a; }
     [data-theme="daylight"] .lc-tip .late { color: #fca5a5; } [data-theme="daylight"] .lc-tip .ok { color: #86efac; }
@@ -591,9 +619,13 @@
 
   <div id="drawer-bg" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="obs-drawer" class="drawer">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3>Observability &amp; Memory</h3><button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button></div>
-    <div class="drawer-sec"><div class="drawer-label">🧠 What the AI learned from past mistakes</div><ul id="learned-rules-list" class="obs-list"><li>No failure rules recorded yet. Run “Let AI find a fix” to generate rules.</li></ul></div>
-    <div class="drawer-sec"><div class="drawer-label">📋 Every decision, saved (audit log)</div><ul id="audit-trace-list" class="obs-list"><li>No proposals audited yet.</li></ul></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><h3>📋 History</h3><button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button></div>
+    <div class="drawer-sec"><div class="drawer-label">📋 Every decision, saved (audit log)</div>
+      <p class="drawer-help">Each time the AI suggests a fix, it is saved here with the numbers, the AI’s reasons and whether a person approved it. Click one to see everything.</p>
+      <ul id="audit-trace-list" class="obs-list audit-list"><li>No proposals audited yet.</li></ul></div>
+    <div class="drawer-sec"><div class="drawer-label">🧠 What the AI learned from past mistakes</div>
+      <p class="drawer-help">When an AI try fails on the sandbox QNX, a rule is saved so the AI avoids that mistake next time.</p><ul id="learned-rules-list" class="obs-list"><li>No failure rules recorded yet. Run “Let AI find a fix” to generate rules.</li></ul></div>
+
   </aside>
 
   <script>
@@ -734,10 +766,46 @@
       for (let i = 0; i < 30; i++) {
         const t = times && times[i] != null ? Number(times[i]) : null;
         const isMiss = t != null ? t > deadline : (clamped > 0 && ((i * 7) % 30) < clamped);
-        const title = t != null ? ` title="Check ${i + 1}: ${t.toLocaleString()} µs (${isMiss ? "too late" : "on time"})"` : "";
-        cells.push(`<div class="w-cell${isMiss ? " miss" : ""}"${title}>${i + 1}</div>`);
+        const data = t != null ? ` data-t="${t}" data-late="${isMiss ? 1 : 0}"` : "";
+        cells.push(`<div class="w-cell${isMiss ? " miss" : ""}"${data}>${i + 1}</div>`);
       }
       el.innerHTML = cells.join("");
+      const hasTimes = Boolean(times && times.length);
+      el.tabIndex = hasTimes ? 0 : -1;
+      el.setAttribute("aria-label", hasTimes ? "30 safety checks. Use the arrow keys to read each check." : "30 safety checks");
+      if (!el.dataset.wired) wireSquares(el);
+    }
+    // Same styled label as the line chart, shown just above the squares (it never covers them).
+    function wireSquares(grid) {
+      grid.dataset.wired = "1";
+      const panel = grid.parentElement;
+      const tip = document.createElement("div"); tip.className = "lc-tip sq-tip"; tip.setAttribute("role", "status"); tip.hidden = true;
+      panel.appendChild(tip);
+      let cur = -1;
+      const cells = () => [...grid.querySelectorAll(".w-cell")];
+      function mark(i) {
+        cells().forEach((c, k) => c.classList.toggle("active", k === i));
+        cur = i;
+        const c = cells()[i];
+        if (i < 0 || !c || c.dataset.t == null) { tip.hidden = true; return; }
+        const late = c.dataset.late === "1";
+        tip.innerHTML = `Check ${i + 1}: ${Number(c.dataset.t).toLocaleString()} µs · <span class="${late ? "late" : "ok"}">${late ? "too late" : "on time"}</span>`;
+        tip.hidden = false;
+        const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+        const pr = panel.getBoundingClientRect(), cr = c.getBoundingClientRect(), gr = grid.getBoundingClientRect();
+        const half = tip.offsetWidth / 2 + 4;
+        const left = Math.max(half, Math.min(panel.clientWidth - half, (cr.left - pr.left + cr.width / 2) / z));
+        tip.style.left = left + "px";
+        tip.style.top = ((gr.top - pr.top) / z - tip.offsetHeight - 6) + "px";
+      }
+      grid.addEventListener("pointerover", (e) => { const c = e.target.closest(".w-cell"); if (c) mark(cells().indexOf(c)); });
+      grid.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") mark(-1); });
+      grid.addEventListener("blur", () => mark(-1));
+      grid.addEventListener("keydown", (e) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 10, ArrowUp: -10 }[e.key];
+        if (step) { e.preventDefault(); mark(Math.max(0, Math.min(29, cur < 0 ? 0 : cur + step))); }
+        else if (e.key === "Escape") mark(-1);
+      });
     }
     // "6× better" for big wins, "40% better" for small ones. Both are true ratios (not percentage-point gaps).
     // 338% of the limit -> "3.4× the limit"; 106% -> "6% over the limit". Matches the "% of limit" numbers on the bars.
@@ -794,12 +862,21 @@
         guide.setAttribute("x1", x(i)); guide.setAttribute("x2", x(i)); guide.classList.add("on");
         tip.innerHTML = `Check ${i + 1}: ${Number(v).toLocaleString()} µs · <span class="${late ? "late" : "ok"}">${late ? "too late" : "on time"}</span>`;
         tip.hidden = false;
-        const box = svg.getBoundingClientRect(), host = el.getBoundingClientRect(), sx = box.width / W, sy = box.height / H;
-        let left = box.left - host.left + x(i) * sx;
-        const half = tip.offsetWidth / 2 + 4;
+        // Screen sizes include the text-size zoom; the label's own position does not, so divide by it.
+        const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui-scale")) || 1;
+        const box = svg.getBoundingClientRect(), host = el.getBoundingClientRect(), sx = box.width / W / z, sy = box.height / H / z;
+        const ox = (box.left - host.left) / z, oy = (box.top - host.top) / z, gap = 10;
+        const half = tip.offsetWidth / 2 + 4, th = tip.offsetHeight;
+        let left = ox + x(i) * sx;
         left = Math.max(half, Math.min(el.clientWidth - half, left));
+        // Find every dot under the label's width, then put the label above all of them (or below if no room).
+        const under = times.map((t, k) => k).filter((k) => Math.abs(ox + x(k) * sx - left) <= half + 6);
+        const ys = under.map((k) => oy + y(times[k]) * sy);
+        const topMost = Math.min(...ys), lowMost = Math.max(...ys);
+        let top = topMost - gap - th;                      // above the highest dot
+        if (top < 2) top = Math.min(el.clientHeight - th - 2, lowMost + gap);  // else below the lowest dot
         tip.style.left = left + "px";
-        tip.style.top = (box.top - host.top + y(v) * sy) + "px";
+        tip.style.top = top + "px";
       }
       function nearest(clientX) {
         const box = svg.getBoundingClientRect(), vx = (clientX - box.left) * (W / box.width);
@@ -987,11 +1064,54 @@
       `;
     }
 
+    // History: one card per AI suggestion. Closed = short summary; open = every detail that was saved.
+    function renderAuditList(traces) {
+      const list = document.getElementById("audit-trace-list");
+      const openIds = new Set([...list.querySelectorAll("details[open]")].map((d) => d.dataset.id));
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const when = (iso) => { if (!iso) return "—"; const d = new Date(iso); return isNaN(d) ? esc(iso) : d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
+      const us = (v) => `${Number(v || 0).toLocaleString()} µs`;
+      list.innerHTML = traces.map((t) => {
+        const f = t.fix || {}, pols = f.policies || [f];
+        let scn = ["", t.profile]; try { scn = SCN[t.profile] || scn; } catch (e) {}
+        const better = t.after_us > 0 ? betterText(Number(t.before_us), Number(t.after_us)) : "";
+        const cores = coresFromMask(f.cpu_runmask) || f.cpu_runmask || "—";
+        const passed = Number(t.after_us) <= Number(t.deadline_us);
+        const plain = `Move ${pols.length === 1 ? "1 busy program" : pols.length + " busy programs"} to CPU ${esc(cores)}` +
+          (f.new_priority != null ? ` with priority ${esc(f.new_priority)}` : "") +
+          (f.aps_budget_pct != null ? `, and limit it to ${esc(f.aps_budget_pct)}% of the CPU` : "") + ".";
+        const pids = pols.map((p) => p.target_pid).filter((v) => v != null);
+        const tries = (t.attempts || []).map((a) => `<li>${a.passed ? "✅" : "⚠️"} ${esc(a.actor || "AI")}: ${us(a.measured_latency_us)} (${esc(a.fix?.cpu_runmask || "")}, priority ${esc(a.fix?.new_priority ?? "")})</li>`).join("");
+        return `<li><details class="audit-item" data-id="${esc(t.proposal_id)}"${openIds.has(t.proposal_id) ? " open" : ""}>
+          <summary>
+            <span class="audit-top"><span>${scn[0]} ${esc(scn[1])} · ${us(t.before_us)} → ${us(t.after_us)}</span>
+              ${t.approved ? `<span class="audit-tag ok">✓ Approved</span>` : `<span class="audit-tag wait">Not approved</span>`}</span>
+            <span class="audit-sub">${when(t.created_at)}${better ? ` · ${esc(better)}` : ""}${f.measured_on ? ` · ${String(f.measured_on).startsWith("real") ? "🟢 real QNX" : "demo"}` : ""} · click for details</span>
+          </summary>
+          <div class="audit-body">
+            <dl>
+              <dt>Measured on</dt><dd>${f.measured_on ? esc(f.measured_on) : "not recorded (older entry)"}</dd>
+              <dt>Problem</dt><dd>Slowest answer was ${us(t.before_us)}; the limit is ${us(t.deadline_us)}.</dd>
+              <dt>The fix</dt><dd>${plain}</dd>
+              <dt>Tested result</dt><dd>${us(t.after_us)} on the sandbox QNX ${passed ? "✅ under the limit" : "⚠️ still over the limit"}</dd>
+              <dt>Suggested by</dt><dd>${esc(cleanSource(f.source) || "AI")}${f.inference_ms != null ? ` (${esc(f.inference_ms)} ms)` : ""}</dd>
+              <dt>Suggested at</dt><dd>${when(t.created_at)}</dd>
+              <dt>Approved</dt><dd>${t.approved ? `Yes, by a person${t.approved_at ? ` at ${when(t.approved_at)}` : ""}` : "No (nothing was changed on the real QNX)"}</dd>
+              ${pids.length ? `<dt>Programs (PID)</dt><dd>${pids.map(esc).join(", ")}</dd>` : ""}
+              <dt>Technical</dt><dd>runmask ${esc(f.cpu_runmask || "—")}, priority ${esc(f.new_priority ?? "—")}${f.aps_budget_pct != null ? `, APS budget ${esc(f.aps_budget_pct)}%` : ""}</dd>
+              <dt>ID</dt><dd><code>${esc(t.proposal_id)}</code></dd>
+            </dl>
+            ${f.diagnosis ? `<p class="why"><b>Why (the AI’s own words):</b> ${esc(f.diagnosis)}</p>` : ""}
+            ${tries ? `<div style="margin-top:8px;"><b>Every try on the sandbox QNX:</b><ol>${tries}</ol></div>` : ""}
+          </div>
+        </details></li>`;
+      }).join("");
+    }
     async function refreshObservability() {
       const [lR, aR] = await Promise.all([fetch("/api/lessons"), fetch("/api/audit-log")]);
       const lD = await lR.json(), aD = await aR.json();
       if (lD.lessons?.length) document.getElementById("learned-rules-list").innerHTML = lD.lessons.map(r => `<li>${r}</li>`).join("");
-      if (aD.traces?.length) document.getElementById("audit-trace-list").innerHTML = aD.traces.slice(0, 8).map(t => `<li><code>${t.proposal_id}</code> (${t.profile}): ${t.before_us}µs → ${t.after_us}µs · ${t.approved ? "<strong style='color:var(--success);'>APPROVED</strong>" : "<span style='color:var(--amber);'>PENDING</span>"}</li>`).join("");
+      if (aD.traces?.length) renderAuditList(aD.traces);
     }
 
     function renderReport(data) {

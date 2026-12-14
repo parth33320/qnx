@@ -28,6 +28,10 @@ def _conn() -> sqlite3.Connection:
         )
         """
     )
+    # Older databases do not have approved_at yet: add it without losing data.
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(audit_traces)").fetchall()}
+    if "approved_at" not in cols:
+        conn.execute("ALTER TABLE audit_traces ADD COLUMN approved_at TEXT")
     conn.commit()
     return conn
 
@@ -66,7 +70,10 @@ def save_proposal_trace(
 def mark_proposal_approved(proposal_id: str) -> None:
     conn = _conn()
     try:
-        conn.execute("UPDATE audit_traces SET approved = 1 WHERE proposal_id = ?", (proposal_id,))
+        conn.execute(
+            "UPDATE audit_traces SET approved = 1, approved_at = ? WHERE proposal_id = ?",
+            (datetime.now(timezone.utc).isoformat(), proposal_id),
+        )
         conn.commit()
     finally:
         conn.close()
@@ -75,7 +82,7 @@ def list_audit_traces(limit: int = 20) -> List[Dict[str, Any]]:
     conn = _conn()
     try:
         rows = conn.execute(
-            "SELECT proposal_id, profile, before_us, after_us, deadline_us, attempts_json, fix_json, approved, created_at "
+            "SELECT proposal_id, profile, before_us, after_us, deadline_us, attempts_json, fix_json, approved, created_at, approved_at "
             "FROM audit_traces ORDER BY created_at DESC LIMIT ?",
             (int(limit),),
         ).fetchall()
@@ -90,6 +97,7 @@ def list_audit_traces(limit: int = 20) -> List[Dict[str, Any]]:
                 "fix": json.loads(r[6]),
                 "approved": bool(r[7]),
                 "created_at": r[8],
+                "approved_at": r[9],
             }
             for r in rows
         ]

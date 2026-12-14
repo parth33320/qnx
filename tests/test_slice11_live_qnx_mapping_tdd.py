@@ -135,3 +135,41 @@ def test_old_safety_cluster_without_times_still_works():
     res = parse_qnx_probe_output('{"pid":1,"deadline_us":16000,"max_latency_us":900,"misses":0}')
     assert "samples_us" not in res
     assert res["max_latency_us"] == 900
+
+
+def test_audit_log_records_when_a_fix_was_approved(tmp_path, monkeypatch):
+    """History shows when a person approved the fix; old databases are upgraded in place."""
+    import sqlite3
+    from host_dashboard.server import audit_store
+
+    db = tmp_path / "old.db"
+    conn = sqlite3.connect(db)  # an old database without the approved_at column
+    conn.execute(
+        "CREATE TABLE audit_traces (proposal_id TEXT PRIMARY KEY, profile TEXT NOT NULL, before_us INTEGER NOT NULL,"
+        " after_us INTEGER NOT NULL, deadline_us INTEGER NOT NULL, attempts_json TEXT NOT NULL, fix_json TEXT NOT NULL,"
+        " approved INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)"
+    )
+    conn.commit()
+    conn.close()
+    monkeypatch.setenv("QNX_AUDIT_DB", str(db))
+
+    audit_store.save_proposal_trace("QNX-TEST01", "automotive", 50000, 7000, 16000, [], {"cpu_runmask": "0x02"})
+    row = audit_store.list_audit_traces()[0]
+    assert row["approved"] is False and row["approved_at"] is None
+    audit_store.mark_proposal_approved("QNX-TEST01")
+    row = audit_store.list_audit_traces()[0]
+    assert row["approved"] is True and row["approved_at"]
+
+
+def test_history_records_demo_or_real_qnx(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from host_dashboard.server import audit_store
+
+    monkeypatch.setenv("QNX_AUDIT_DB", str(tmp_path / "a.db"))
+    monkeypatch.setattr(app_module, "_STATE", {})  # own state: do not leave the shared demo blocked
+    monkeypatch.setattr(app_module, "_PROPOSALS", {})
+    client = TestClient(app_module.app)
+    client.post("/api/chaos/inject", json={"profile": "automotive", "mode": "cpu_starvation"})
+    client.post("/api/optimize", json={"profile": "automotive", "ai_mode": "hybrid"})
+    row = audit_store.list_audit_traces()[0]
+    assert row["fix"]["measured_on"] in ("demo (simulated)",) or row["fix"]["measured_on"].startswith("real QNX")
