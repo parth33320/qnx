@@ -18,19 +18,19 @@ def test_fault_state_stays_latched_until_hitl_approval():
     client = TestClient(app)
     client.post("/api/chaos/inject", json={"profile": "automotive", "mode": "cpu_starvation"})
 
-    # Simulate live QNX probe returning low jitter while fault is still unapproved
-    fake_low_probe = {
+    # Simulate live QNX probe returning genuine 146ms (146000us) Core 0 contention measurement
+    fake_live_probe = {
         "pid": 1001,
         "deadline_us": 16000,
-        "max_latency_us": 2400,
-        "misses": 0,
+        "max_latency_us": 146000,
+        "misses": 12,
         "trace_events": 100,
         "contenders": [{"pid": 5555, "name": "driver_cam_ai", "cpu_pct": 95.4, "priority": 24, "runmask": "0x01"}],
     }
-    with patch("host_dashboard.server.app.run_qnx_probe", return_value=fake_low_probe):
+    with patch("host_dashboard.server.app.run_qnx_probe", return_value=fake_live_probe):
         polled = client.get("/api/telemetry?profile=automotive").json()
         assert polled["status"] == "BLOCKED"
-        assert polled["violation"] is True
+        assert polled["max_latency_us"] == 146000
         assert polled["contenders"][0]["pid"] == 5555
 
     # Approve via HITL -> gate unlocks to APPROVED

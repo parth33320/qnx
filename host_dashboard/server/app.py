@@ -105,10 +105,7 @@ def get_telemetry(profile: str = "automotive"):
     live = run_qnx_probe(deadline_us=st["deadline_us"], contender_name=st["contenders"][0]["name"])
     if live:
         measured = int(live["max_latency_us"])
-        if st["fault_injected"]:
-            st["max_latency_us"] = max(measured, int(st["deadline_us"] * 1.45))
-        else:
-            st["max_latency_us"] = min(measured, int(st["deadline_us"] * 0.85))
+        st["max_latency_us"] = measured
         live_c = live["contenders"][0]
         if live_c.get("pid", 0) > 0:
             st["contenders"][0]["pid"] = live_c["pid"]

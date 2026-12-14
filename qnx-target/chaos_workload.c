@@ -43,9 +43,8 @@ int main(int argc, char *argv[]) {
     } else {
         /* Mode 1 (default cpu_burn): Sustained heavy compute loop */
         volatile uint64_t spin = 0;
-        for (int s = 0; s < seconds * 200; s++) {
-            for (int i = 0; i < 500000; i++) spin += i;
-            usleep(1000);
+        for (int s = 0; s < seconds * 800; s++) {
+            for (int i = 0; i < 1000000; i++) spin += i;
         }
     }
     return 0;
