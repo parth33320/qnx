@@ -124,7 +124,7 @@
     .kpi-box span { display: block; font-family: system-ui, sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground); margin-bottom: 2px; }
 
     .swimlanes { display: flex; flex-direction: column; gap: 7px; }
-    .lane-row { display: grid; grid-template-columns: 78px 1fr; align-items: center; gap: 10px; font-family: ui-monospace, monospace; font-size: 11px; }
+    .lane-row { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 10px; font-family: ui-monospace, monospace; font-size: 11px; }
     .lane-label { font-weight: 800; color: var(--muted-foreground); }
     .lane-track { display: flex; height: 22px; background: var(--track); border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
     .lane-seg { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; padding: 0 6px; }
@@ -229,6 +229,46 @@
     details.eng-drawer { margin-top: 0; }
     .tip { background: transparent; color: var(--muted-foreground); opacity: 0.7; }
     .tip:hover, .tip:focus-visible { opacity: 1; color: var(--primary); border-color: var(--primary); }
+
+    .lane-label { white-space: nowrap; }
+    .lane-seg { display: block; min-width: 0; line-height: 22px; text-align: center; text-overflow: ellipsis; }
+
+    /* ---------- Help bubbles: shown by script so they always fit on screen (tap on phones) ---------- */
+    .tip::after { display: none !important; }
+    #tipbox { position: fixed; z-index: 9000; max-width: min(360px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto;
+      padding: 12px 14px; border-radius: 12px; background: #0b1120; color: #f8fafc; border: 1px solid #334155;
+      font-size: calc(13.5px * var(--ui-scale)); font-weight: 500; line-height: 1.5; white-space: pre-line; text-align: left;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.6); display: none; }
+
+    /* ---------- Phones and tablets ---------- */
+    .ceo-viz-grid > *, .with-tip > *, .viz-header > * { min-width: 0; }
+    .viz-header { flex-wrap: wrap; }
+    .tm-table-wrap { overflow-x: auto; }
+    @media (max-width: 900px) {
+      nav { justify-content: center; }
+      .nav-pills { justify-content: center; }
+    }
+    @media (max-width: 640px) {
+      nav { padding: 10px 10px; gap: 8px; }
+      main { padding: 4px 10px 32px; }
+      .focal-card, .paper-sheet { padding: 18px 14px; border-radius: 20px; }
+      .workflow-rail { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .workflow-rail::before { display: none; }
+      .rail-wrap .with-tip > .tip { display: none; }
+      .hero-top { justify-content: center; }
+      .ceo-viz-grid { margin: 16px 0; }
+      .viz-panel { padding: 12px; }
+      .waffle-grid { gap: 3px; padding: 6px; }
+      .w-cell { font-size: 10px; height: 22px; }
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .spec-row { grid-template-columns: 1fr 1fr; }
+      .cta-row { grid-template-columns: 1fr; }
+      table.tm-table { font-size: 12px; }
+      table.tm-table th, table.tm-table td { padding: 7px 6px; }
+      .with-tip:has(.tm-table-wrap) > .tip { display: none; }
+      .lane-seg { font-size: 10px; }
+      .exec-title { font-size: 1.3rem; }
+    }
 
     /* People who turn off animations in their OS get a calm, still screen */
     @media (prefers-reduced-motion: reduce) {
@@ -604,8 +644,8 @@
         },
         {
           name: "Timing Wobble",
-          bSla: Math.round((baseSnap.jitter_us / (deadline * 0.5)) * 100),
-          aSla: (verifiedAfterSnapshot && verifiedAfterSnapshot.jitter_us != null) ? Math.round((verifiedAfterSnapshot.jitter_us / (deadline * 0.5)) * 100) : null,
+          bSla: Math.round((baseSnap.jitter_us / deadline) * 100),
+          aSla: (verifiedAfterSnapshot && verifiedAfterSnapshot.jitter_us != null) ? Math.round((verifiedAfterSnapshot.jitter_us / deadline) * 100) : null,
         },
       ];
       // CPU Partition Load is only shown when it is known (demo mode). Live QNX does not measure it yet.
@@ -621,13 +661,14 @@
       document.getElementById("dumbbell-rows").innerHTML = rows.map(m => {
         const bPos = toTrackPct(m.bSla);
         if (m.aSla === null) {
-          const dotClass = isBlocked ? "before" : "after";
-          const labelHtml = isBlocked
+          const over = m.bSla > 100;
+          const dotClass = over ? "before" : "after";
+          const labelHtml = over
             ? `<span class="db-val-right" style="left:${bPos}%;">${m.bSla}%</span>`
             : `<span class="db-val-left" style="left:${bPos}%;">${m.bSla}%</span>`;
           return `
             <div class="db-row" style="margin-bottom:10px;">
-              <div class="db-meta"><span>${m.name}</span><span style="opacity:0.75;">${isBlocked ? "Over SLA" : "Under SLA"}</span></div>
+              <div class="db-meta"><span>${m.name}</span><span style="opacity:0.75;">${m.bSla > 100 ? "Over SLA" : "Under SLA"}</span></div>
               <div class="db-track">
                 <div class="db-dot ${dotClass}" style="left:${bPos}%;"></div>
                 ${labelHtml}
@@ -767,6 +808,42 @@
       setWorkflowStep(d.violation ? 2 : 1, Boolean(d.violation));
       await refreshObservability();
     }
+    // Help bubbles: hover (mouse), tap (phone) or keyboard focus; always kept inside the screen.
+    (function () {
+      const box = document.createElement("div"); box.id = "tipbox"; box.setAttribute("role", "tooltip"); document.body.appendChild(box);
+      let owner = null, shownAt = 0;
+      const touchOnly = window.matchMedia("(hover: none)").matches;  // phones/tablets: close by tapping elsewhere
+      box.addEventListener("mouseleave", (e) => { if (!touchOnly && e.relatedTarget !== owner) hide(); });
+      function show(t) {
+        if (owner !== t) shownAt = Date.now();
+        owner = t; box.textContent = t.getAttribute("data-tip") || ""; box.style.display = "block";
+        const r = t.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, m = 8;
+        const bw = box.offsetWidth, bh = box.offsetHeight;
+        let top = r.bottom + m;
+        if (top + bh > H - m) top = r.top - bh - m;           // not enough room below: show above
+        top = Math.max(m, Math.min(top, H - bh - m));          // never off screen
+        let left = Math.max(m, Math.min(r.left + r.width / 2 - bw / 2, W - bw - m));
+        box.style.top = top + "px"; box.style.left = left + "px";
+      }
+      function hide() { owner = null; box.style.display = "none"; }
+      document.querySelectorAll(".tip").forEach((t) => {
+        t.setAttribute("tabindex", "0"); t.setAttribute("role", "button"); t.setAttribute("aria-label", "Help");
+        t.addEventListener("mouseenter", () => show(t));
+        t.addEventListener("mouseleave", (e) => { if (!touchOnly && !box.contains(e.relatedTarget)) hide(); });
+        t.addEventListener("focus", () => show(t));
+        t.addEventListener("blur", hide);
+        t.addEventListener("click", (e) => {
+          e.stopPropagation();
+          // A tap also fires hover/focus first: only a second tap (later) closes the bubble.
+          if (owner === t && box.style.display === "block" && Date.now() - shownAt > 500) hide(); else show(t);
+        });
+      });
+      document.addEventListener("click", (e) => { if (!box.contains(e.target)) hide(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+      window.addEventListener("scroll", hide, true);
+      window.addEventListener("resize", hide);
+    })();
+
     // Shows a clear "working…" message on a button while QNX / the AI does real work.
     async function withBusy(id, text, fn) {
       const b = document.getElementById(id), old = b.textContent;
