@@ -723,30 +723,41 @@
     function onProfileChange() { lastFaultSnapshot = null; verifiedAfterSnapshot = null; matrixView = "before"; flipBack(); refresh(); }
 
     async function refresh() {
+      const lat = document.getElementById("lat-val");
+      if (lat.textContent.startsWith("--")) {
+        lat.textContent = "⏳";
+        document.getElementById("deadline-val").textContent = "Measuring on QNX: 30 real safety checks…";
+      }
       const r = await fetch(`/api/telemetry?profile=${encodeURIComponent(activeApiProfile())}`);
       const d = await r.json();
       renderReport(d);
       setWorkflowStep(d.violation ? 2 : 1, Boolean(d.violation));
       await refreshObservability();
     }
+    // Shows a clear "working…" message on a button while QNX / the AI does real work.
+    async function withBusy(id, text, fn) {
+      const b = document.getElementById(id), old = b.textContent;
+      b.disabled = true; b.textContent = text;
+      try { return await fn(); } finally { b.disabled = false; b.textContent = old; }
+    }
     async function injectChaos() {
       flipBack();
-      const r = await fetch("/api/chaos/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "cpu_starvation" }) });
-      renderReport(await r.json());
+      const r = await withBusy("btn-inject-chaos", "⏳ Starting the bad update on QNX + opening Jira… (a few seconds)", () => fetch("/api/chaos/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "cpu_starvation" }) }).then(x => x.json()));
+      renderReport(r);
       setWorkflowStep(2, true);
       await refreshObservability();
     }
     async function runBlindRandom() {
       flipBack();
-      const r = await fetch("/api/chaos/blind-random", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "blind_random" }) });
-      renderReport(await r.json());
+      const r = await withBusy("btn-blind-random", "⏳ Starting random programs…", () => fetch("/api/chaos/blind-random", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "blind_random" }) }).then(x => x.json()));
+      renderReport(r);
       setWorkflowStep(2, true);
       await refreshObservability();
     }
     async function runOptimize() {
       const btn = document.getElementById("btn-ai-optimize");
       btn.disabled = true;
-      btn.textContent = "⏳ AI is thinking…";
+      btn.textContent = "⏳ AI is thinking, then testing the fix on the sandbox… (10–20 s)";
       setWorkflowStep(3, false);
       try {
         const r = await fetch("/api/optimize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), ai_mode: "hybrid" }) });
@@ -778,11 +789,11 @@
     }
     async function approveFix() {
       if (!currentProposalId) return;
-      const r = await fetch("/api/hitl/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposal_id: currentProposalId }) });
+      const r = await withBusy("hitl-approve-btn", "⏳ Applying the fix on QNX and checking again…", () => fetch("/api/hitl/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposal_id: currentProposalId }) }).then(x => x.json()));
       flipBack();
       currentProposalId = null;
       matrixView = "after";
-      renderReport(await r.json());
+      renderReport(r);
       setWorkflowStep(4, false);
       document.getElementById("step-4").className = "step-node done";
       await refreshObservability();
