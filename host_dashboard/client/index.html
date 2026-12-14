@@ -77,6 +77,11 @@
     .status-ok { background: color-mix(in oklab, var(--success) 18%, transparent); color: var(--success); border: 1px solid color-mix(in oklab, var(--success) 50%, transparent); }
     .status-blocked { background: color-mix(in oklab, var(--destructive) 22%, transparent); color: var(--danger-text); border: 1px solid color-mix(in oklab, var(--destructive) 65%, transparent); animation: pulse-red 1.5s infinite; }
     @keyframes pulse-red { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); } 50% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); } }
+    /* Daylight: a red ring around a red badge on white is hard to see, so the warning pulse is orange there. */
+    @keyframes pulse-warn-day { 0%, 100% { box-shadow: 0 0 0 3px rgba(234, 88, 12, .85), 0 0 0 3px rgba(234, 88, 12, .45); }
+      50% { box-shadow: 0 0 0 3px rgba(234, 88, 12, .85), 0 0 0 13px rgba(234, 88, 12, 0); } }
+    [data-theme="daylight"] .status-blocked { animation: pulse-warn-day 1.4s ease-in-out infinite; }
+    [data-theme="daylight"] { --tension-edge: rgba(234, 88, 12, 0.42); }
     .sla-headline { font-size: 15px; font-weight: 800; color: var(--primary); background: var(--panel-strong); border: 1px solid var(--border); padding: 6px 14px; border-radius: 999px; }
 
     .latency-big { font-family: ui-monospace, Consolas, monospace; font-size: clamp(2.2rem, 4.2vw, 3.1rem); font-weight: 800; margin: 4px 0 2px; }
@@ -102,7 +107,10 @@
 
     /* True Linear 0% - 200% Before vs. After (100% SLA dead-center at 50%) */
     .dumbbell-wrap { position: relative; display: flex; flex-direction: column; gap: 12px; padding-top: 14px; }
-    .sla-limit-line { position: absolute; top: 4px; bottom: 0; left: 50%; width: 2px; border-left: 2px dashed var(--amber); z-index: 2; pointer-events: none; }
+    .sla-limit-line { position: absolute; top: 4px; height: 0; left: 50%; width: 0; z-index: 2; pointer-events: none; }
+    /* The limit is drawn on each bar only, so it never crosses the row labels. */
+    .db-limit { position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 2px dashed var(--amber); z-index: 3; pointer-events: none; }
+    [data-theme="daylight"] .db-limit { border-left-color: #92400e; }
     .sla-limit-tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-size: 9.5px; font-weight: 800; color: var(--amber); white-space: nowrap; }
     .db-row { position: relative; z-index: 3; }
     .db-meta { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 5px; }
@@ -149,6 +157,16 @@
     .spec-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
     .spec-chip { background: color-mix(in oklab, var(--paper-ink) 6%, transparent); border: 1px solid color-mix(in oklab, var(--paper-ink) 14%, transparent); border-radius: 12px; padding: 8px 10px; font-family: ui-monospace, monospace; font-size: 13px; font-weight: 800; }
     .spec-chip span { display: block; font-family: system-ui, sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; opacity: 0.6; margin-bottom: 2px; }
+    .ai-history { margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; padding: 8px 12px; }
+    .ai-history summary { cursor: pointer; font-weight: 700; font-size: 14px; }
+    .ai-history-note { font-size: 12.5px; color: var(--muted-foreground); margin: 6px 0; }
+    [data-theme="daylight"] .ai-history-note { color: #334155; }
+    #ai-history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    #ai-history-list button { width: 100%; text-align: left; font: inherit; font-size: 13px; line-height: 1.4; padding: 8px 10px; border-radius: 10px; cursor: pointer;
+      border: 1px solid var(--border); background: transparent; color: var(--foreground); }
+    #ai-history-list button[aria-current="true"] { border: 2px solid var(--primary); background: color-mix(in oklab, var(--primary) 10%, transparent); }
+    #ai-history-list .h-meta { display: block; font-size: 12px; color: var(--muted-foreground); }
+    [data-theme="daylight"] #ai-history-list .h-meta { color: #334155; }
     .attempt-line { font-family: ui-monospace, monospace; font-size: 12px; padding: 7px 11px; border-radius: 10px; background: color-mix(in oklab, var(--paper-ink) 6%, transparent); margin-top: 6px; }
     .ai-source-pill { background: color-mix(in oklab, var(--primary) 16%, transparent); color: var(--primary); padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
     .btn-soft { background: color-mix(in oklab, var(--paper-ink) 9%, transparent); color: var(--paper-ink); }
@@ -446,6 +464,7 @@
             <button id="btn-blind-random" class="btn-danger" style="flex:1;display:none;" onclick="runBlindRandom()">🎲 Run Blind Stress Test</button>
           </div>
           <button id="btn-ai-optimize" class="btn-shine" style="display:none;width:100%;" onclick="runOptimize()">✨ Let AI find a fix</button>
+          <button id="btn-view-pending" class="btn-soft" type="button" style="display:none;width:100%;margin-top:10px;" onclick="showPending()">📝 See the AI fix waiting for your approval</button>
         </div>
 
         <!-- CEO & Executive Visuals: Single Interactive 1,000-Check Grid + SLA Dumbbell Chart -->
@@ -542,8 +561,13 @@
         <p id="ai-plain" class="plain-fix" aria-live="polite"></p>
         <div id="spec-grid" class="spec-row"></div>
         <div id="ai-diff"></div>
+        <details id="ai-history" class="ai-history" hidden>
+          <summary id="ai-history-sum">Earlier AI suggestions</summary>
+          <p class="ai-history-note">Every time you ask the AI, its suggestion is kept here. Click one to look at it again; the one shown above is the one you approve.</p>
+          <ul id="ai-history-list"></ul>
+        </details>
         <div class="cta-row" style="margin-top:18px;">
-          <button type="button" class="btn-soft" onclick="flipBack()">← Back to Telemetry</button>
+          <button type="button" class="btn-soft" onclick="flipBack()" title="The fix stays saved: use “See the AI fix waiting for your approval” to come back.">← Back to the numbers</button>
           <button id="hitl-approve-btn" class="btn-approve" onclick="approveFix()">✓ Approve the fix</button>
         </div>
       </section>
@@ -630,7 +654,37 @@
     }
     setTextSize(localStorage.getItem("qnx-text-size") || "1");
     function toggleDrawer(o) { document.getElementById("drawer-bg").style.display = o ? "block" : "none"; document.getElementById("obs-drawer").classList.toggle("open", o); }
-    function flipBack() { document.getElementById("hitl-card").style.display = "none"; document.getElementById("gate-card").style.display = "block"; }
+    function flipBack() {
+      document.getElementById("hitl-card").style.display = "none"; document.getElementById("gate-card").style.display = "block";
+      document.getElementById("btn-view-pending").style.display = currentProposalId ? "block" : "none";
+    }
+    function showPending() {
+      if (!currentProposalId) return;
+      document.getElementById("btn-view-pending").style.display = "none";
+      document.getElementById("gate-card").style.display = "none";
+      document.getElementById("hitl-card").style.display = "block";
+      setWorkflowStep(4, false);
+    }
+    // All AI suggestions for the current problem, newest first. Cleared when a new problem starts.
+    let aiSuggestions = [];
+    function forgetSuggestions() { aiSuggestions = []; currentProposalId = null; renderSuggestionList(); }
+    function renderSuggestionList() {
+      const box = document.getElementById("ai-history"), list = document.getElementById("ai-history-list");
+      const older = aiSuggestions.length > 1;
+      box.hidden = !older;
+      if (!older) { list.innerHTML = ""; return; }
+      document.getElementById("ai-history-sum").textContent = `All AI suggestions for this problem (${aiSuggestions.length})`;
+      const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      list.innerHTML = aiSuggestions.map((s, k) => {
+        const f = s.opt.fix, pol = (f.policies || [f]).length;
+        const res = s.opt.sandbox_verified ? `✅ tested: ${Number(s.opt.after_latency_us).toLocaleString()} µs` : "⚠️ did not pass the test";
+        return `<li><button type="button" data-k="${k}" aria-current="${s.opt.proposal_id === currentProposalId}">` +
+          `<b>#${aiSuggestions.length - k}</b> · move ${pol === 1 ? "1 program" : pol + " programs"} to ${esc(coresFromMask(f.cpu_runmask) || f.cpu_runmask)}, priority ${esc(f.new_priority)} · ${res}` +
+          `<span class="h-meta">${esc(s.time)} · ${esc(cleanSource(f.source))}${s.opt.proposal_id === currentProposalId ? " · shown above" : ""}</span></button></li>`;
+      }).join("");
+      list.querySelectorAll("button[data-k]").forEach((b) => b.addEventListener("click", () => showSuggestion(aiSuggestions[Number(b.dataset.k)].opt)));
+    }
+    function cleanSource(src) { return String(src || "").replace("Offline Deterministic Playbook (No Cloud Key)", "Built-in fixer (no AI key set)"); }
 
     function setMatrixView(view) {
       if (view === "after" && !verifiedAfterSnapshot) return;
@@ -671,6 +725,10 @@
       el.innerHTML = cells.join("");
     }
     // "6× better" for big wins, "40% better" for small ones. Both are true ratios (not percentage-point gaps).
+    // 338% of the limit -> "3.4× the limit"; 106% -> "6% over the limit". Matches the "% of limit" numbers on the bars.
+    function overText(pctOfLimit) {
+      return pctOfLimit >= 200 ? `${(pctOfLimit / 100).toFixed(1)}× the limit` : `${Math.max(1, pctOfLimit - 100)}% over the limit`;
+    }
     function betterText(before, after) {
       if (!(before > 0) || !(after >= 0) || after >= before) return "no better";
       if (after === 0 || before / after >= 2) return after === 0 ? "much better" : `${Math.round(before / after)}× better`;
@@ -760,12 +818,12 @@
       const ratioPct = Math.round((curLat / deadline) * 100);
       const headlineEl = document.getElementById("sla-summary-pill");
       if (isBlocked) {
-        headlineEl.textContent = `${Math.max(1, ratioPct - 100)}% over the limit`;
+        headlineEl.textContent = overText(ratioPct);
         headlineEl.style.color = "var(--danger-text)";
       } else {
         const underPct = Math.max(1, 100 - ratioPct);
         headlineEl.textContent = lastFaultSnapshot
-          ? `${Math.max(1, Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100) - 100)}% over → now ${underPct}% below`
+          ? `${overText(Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100))} → now ${underPct}% below`
           : `${underPct}% below the limit`;
         headlineEl.style.color = "var(--success)";
       }
@@ -831,6 +889,7 @@
             <div class="db-row" style="margin-bottom:10px;">
               <div class="db-meta"><span>${m.name}</span><span style="opacity:0.75;">${m.bSla > 100 ? "Too slow" : "OK"}</span></div>
               <div class="db-track">
+                <i class="db-limit" style="left:${slaLinePct}%"></i>
                 <div class="db-dot ${dotClass}" style="left:${bPos}%;"></div>
                 ${labelHtml}
               </div>
@@ -843,6 +902,7 @@
           <div class="db-row" style="margin-bottom:10px;">
             <div class="db-meta"><span>${m.name}</span><span style="color:var(--success);" title="Before: ${m.bSla}% of the limit. After: ${m.aSla}% of the limit.">↓ ${betterText(m.bSla, m.aSla)}</span></div>
             <div class="db-track">
+              <i class="db-limit" style="left:${slaLinePct}%"></i>
               <div class="db-bar" style="left:${left}%;width:${width}%;"></div>
               <span class="db-val-left" style="left:${aPos}%;">${m.aSla}%</span>
               <div class="db-dot after" style="left:${aPos}%;" title="After Fix: ${m.aSla}% SLA"></div>
@@ -901,7 +961,7 @@
       document.getElementById("deadline-val").textContent = `Slowest answer time. Limit: ${Number(data.deadline_us).toLocaleString()} µs (${Math.round(data.deadline_us / 1000)} ms)` +
         (data.qnx_live ? ` · checked on QNX at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "");
       document.getElementById("exec-industry").textContent = data.label || "Safety-Critical RTOS";
-      document.getElementById("risk-sub").textContent = data.recall_risk_usd || "";
+      document.getElementById("risk-sub").textContent = String(data.recall_risk_usd || "").replace("Recall Exposure", "recall risk");
       document.getElementById("kpi-misses").textContent = data.misses ?? (b ? 14 : 0);
       document.getElementById("kpi-jitter").textContent = `${Number(data.jitter_us ?? Math.round(data.max_latency_us * 0.2)).toLocaleString()} µs`;
       const notMeasured = "Not measured on live QNX yet. Switch to demo mode to see an example value.";
@@ -1057,7 +1117,7 @@
         return { ic: `<span class="aa" aria-hidden="true" style="font-size:${s[1]}px">Aa</span>`, nm: s[0], ds: s[2] }; },
     });
     function activeApiProfile() { const v = document.getElementById("profile-select").value; return v === "blind" ? "automotive" : v; }
-    function onProfileChange() { lastFaultSnapshot = null; verifiedAfterSnapshot = null; matrixView = "before"; flipBack(); refresh(); }
+    function onProfileChange() { lastFaultSnapshot = null; verifiedAfterSnapshot = null; matrixView = "before"; forgetSuggestions(); flipBack(); refresh(); }
 
     // Friendly message instead of a frozen screen when the server or QNX does not answer.
     function showProblem(msg) {
@@ -1137,6 +1197,7 @@
       try { return await fn(); } finally { b.disabled = false; b.textContent = old; }
     }
     async function injectChaos() {
+      forgetSuggestions();
       flipBack();
       const r = await withBusy("btn-inject-chaos", "⏳ Starting the bad update on QNX + opening Jira… (a few seconds)", () => fetch("/api/chaos/inject", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "cpu_starvation" }) }).then(x => x.json()));
       renderReport(r);
@@ -1144,6 +1205,7 @@
       await refreshObservability();
     }
     async function runBlindRandom() {
+      forgetSuggestions();
       flipBack();
       const r = await withBusy("btn-blind-random", "⏳ Starting random programs…", () => fetch("/api/chaos/blind-random", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), mode: "blind_random" }) }).then(x => x.json()));
       renderReport(r);
@@ -1158,6 +1220,16 @@
       try {
         const r = await fetch("/api/optimize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile(), ai_mode: "hybrid" }) });
         const opt = await r.json();
+        aiSuggestions.unshift({ opt, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) });
+        showSuggestion(opt);
+        await refreshObservability();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✨ Let AI find a fix";
+      }
+    }
+    // Shows one AI suggestion in the approval card (the newest one, or an earlier one picked from the list).
+    function showSuggestion(opt) {
         currentProposalId = opt.proposal_id;
         if (opt.sandbox_verified) {
           verifiedAfterSnapshot = {
@@ -1169,7 +1241,7 @@
           matrixView = "after";
           if (latestData) renderCeoVisuals(latestData);
         }
-        document.getElementById("ai-source").textContent = `${String(opt.fix.source).replace("Offline Deterministic Playbook (No Cloud Key)", "Built-in fixer (no AI key set)")} · ${opt.fix.inference_ms} ms`;
+        document.getElementById("ai-source").textContent = `${cleanSource(opt.fix.source)} · ${opt.fix.inference_ms} ms`;
         document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
         document.getElementById("spec-grid").innerHTML = `<div class="spec-chip"><span>Isolated</span>${(opt.fix.policies || [opt.fix]).length} PID(s)</div><div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}${coresFromMask(opt.fix.cpu_runmask) ? ` (${coresFromMask(opt.fix.cpu_runmask)})` : ""}</div><div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div><div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>`;
         const pols = opt.fix.policies || [opt.fix];
@@ -1178,20 +1250,14 @@
           : "In plain words: the AI could not find a fix that passed the sandbox test, so nothing will be changed. A person must look at this.";
         document.getElementById("ai-diff").innerHTML = (opt.attempts || []).map(a => `<div class="attempt-line">${a.passed ? "✅" : "⚠️"} Attempt ${a.attempt} [${a.actor}]: ${a.measured_latency_us} µs (${a.fix.cpu_runmask}, Prio ${a.fix.new_priority})</div>`).join("");
         document.getElementById("hitl-approve-btn").style.display = (opt.escalated || !opt.sandbox_verified) ? "none" : "block";
-        document.getElementById("gate-card").style.display = "none";
-        document.getElementById("hitl-card").style.display = "block";
-        setWorkflowStep(4, false);
-        await refreshObservability();
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "✨ Let AI find a fix";
-      }
+        renderSuggestionList();
+        showPending();
     }
     async function approveFix() {
       if (!currentProposalId) return;
       const r = await withBusy("hitl-approve-btn", "⏳ Applying the fix on QNX and checking again…", () => fetch("/api/hitl/approve", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ proposal_id: currentProposalId }) }).then(x => x.json()));
+      forgetSuggestions();
       flipBack();
-      currentProposalId = null;
       matrixView = "after";
       renderReport(r);
       setWorkflowStep(4, false);
