@@ -189,3 +189,21 @@ def test_start_over_stops_the_fault_and_forgets_waiting_fixes(tmp_path, monkeypa
     r = client.post("/api/reset", json={"profile": "automotive"}).json()
     assert stopped and not r["violation"]
     assert not app_module._PROPOSALS
+
+
+def test_pending_fix_survives_a_page_refresh(tmp_path, monkeypatch):
+    """A tested fix waiting for approval can be loaded again (page refresh), and is gone after approval."""
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("QNX_AUDIT_DB", str(tmp_path / "a.db"))
+    monkeypatch.setattr(app_module, "_STATE", {})
+    monkeypatch.setattr(app_module, "_PROPOSALS", {})
+    client = TestClient(app_module.app)
+    client.post("/api/chaos/inject", json={"profile": "automotive"})
+    opt = client.post("/api/optimize", json={"profile": "automotive", "ai_mode": "hybrid"}).json()
+    pend = client.get("/api/pending", params={"profile": "automotive"}).json()["pending"]
+    assert [p["proposal_id"] for p in pend] == [opt["proposal_id"]]
+    assert pend[0]["fix"] and pend[0]["sandbox_verified"]
+    assert client.get("/api/pending", params={"profile": "medical"}).json()["pending"] == []
+    client.post("/api/hitl/approve", json={"proposal_id": opt["proposal_id"]})
+    assert client.get("/api/pending", params={"profile": "automotive"}).json()["pending"] == []

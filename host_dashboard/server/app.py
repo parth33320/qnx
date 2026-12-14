@@ -164,6 +164,7 @@ async def inject_chaos(req: ChaosRequest):
     st = _get_profile_state(req.profile)
     cfg = PROFILES[st["profile"]]
     sec = cfg.get("secondary_procs", ["ota_pkg_unpacker", "telemetry_logger"])
+    _drop_pending(st["profile"])  # a new problem: fixes for the old one are no longer valid
     st["fault_injected"] = True
     start_qnx_chaos(priority=24, seconds=120, mode=st.get("workload_mode", "cpu_burn"))
     multipliers = {"automotive": 1.45, "medical": 1.72, "robotics": 2.15, "aerospace": 1.60, "energy": 1.85}
@@ -189,14 +190,19 @@ def reset_demo(req: ChaosRequest):
     key = req.profile if req.profile in PROFILES else "automotive"
     stop_qnx_chaos()
     _STATE.pop(key, None)
-    for pid in [k for k, p in _PROPOSALS.items() if p.get("profile") == key]:
-        _PROPOSALS.pop(pid, None)
+    _drop_pending(key)
     return get_telemetry(key)
+
+
+def _drop_pending(profile: str) -> None:
+    for pid in [k for k, p in _PROPOSALS.items() if p.get("profile") == profile]:
+        _PROPOSALS.pop(pid, None)
 
 
 @app.post("/api/chaos/blind-random")
 async def inject_blind_random_stress(req: ChaosRequest):
     st = _get_profile_state(req.profile)
+    _drop_pending(st["profile"])
     st["fault_injected"] = True
     blind_id = f"BLIND-{random.randint(1000, 9999)}"
     n_procs = random.randint(2, 4)
@@ -254,7 +260,7 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
         # History shows whether these numbers came from real QNX or from the demo twin.
         fix=dict(fix, measured_on=(f"real QNX {before.get('qnx_version') or ''}".strip() if before.get("qnx_live") else "demo (simulated)")),
     )
-    return {
+    resp = {
         "proposal_id": proposal_id,
         "before_latency_us": before["max_latency_us"],
         "after_latency_us": verified_latency,
@@ -265,6 +271,16 @@ async def run_closed_loop_optimize(req: OptimizeRequest):
         "attempts": attempts,
         "fix": fix,
     }
+    if sandbox_verified:
+        _PROPOSALS[proposal_id]["opt"] = resp  # full result, so the page can show it again after a refresh
+    return resp
+
+
+@app.get("/api/pending")
+def pending_fixes(profile: str = "automotive"):
+    """Tested fixes still waiting for a person to approve (so a page refresh does not lose them)."""
+    key = profile if profile in PROFILES else "automotive"
+    return {"pending": [p["opt"] for p in _PROPOSALS.values() if p.get("profile") == key and p.get("opt")]}
 
 
 @app.post("/api/hitl/approve")
