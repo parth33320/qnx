@@ -229,14 +229,12 @@ def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
     gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if gemini_key and not gemini_key.startswith("YOUR_"):
         try:
-            url = (
-                "https://generativelanguage.googleapis.com"
-                "/v1beta/models/gemini-2.5-flash:generateContent"
-                f"?key={gemini_key}"
-            )
-            with httpx.Client(timeout=15.0) as client:
+            model = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            with httpx.Client(timeout=30.0) as client:
                 resp = client.post(
                     url,
+                    headers={"x-goog-api-key": gemini_key},  # key in a header, never in the URL or error text
                     json={
                         "contents": [{"parts": [{"text": prompt}]}],
                         "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
@@ -244,7 +242,7 @@ def _call_llm_sync(prompt: str) -> Tuple[Optional[str], str]:
                 )
                 resp.raise_for_status()
                 text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
-                return text, "gemini-2.5-flash"
+                return text, model
         except Exception as exc:
             os.environ["LAST_LLM_ERR"] = str(exc)[:60]
     return None, ""

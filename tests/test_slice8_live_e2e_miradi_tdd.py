@@ -7,11 +7,13 @@ from host_dashboard.server.optimizer import PROFILES, run_evaluator_optimizer_lo
 _load_dotenv()
 
 @pytest.mark.parametrize("industry", list(PROFILES.keys()))
-def test_live_gemini_multi_industry_e2e(industry, tmp_path):
+def test_live_gemini_multi_industry_e2e(industry, tmp_path, monkeypatch):
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key or key.startswith("YOUR_"):
         pytest.skip("No live GEMINI_API_KEY configured")
-    os.environ["DEMO_MODE"] = "0"
+    monkeypatch.setenv("DEMO_MODE", "0")
+    # This test checks the Gemini loop, not the QNX VMs: use the offline sandbox twin even if a VM is running.
+    monkeypatch.setattr("qnx_sandbox_executor.is_qemu_port_open", lambda *a, **k: False)
     cfg = PROFILES[industry]
     tel = {
         "profile": industry,

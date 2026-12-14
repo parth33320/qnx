@@ -44,7 +44,7 @@ Modern Software-Defined Vehicles (SDVs), medical devices, and industrial robots 
 
 ## ⚙️ Environment Configuration (.env.example)
 
-Copy .env.example to .env if you want to connect live QNX 8.0 QEMU, Google Gemini 2.5 Flash, or Atlassian Forge (all optional; defaults to zero-hardware deterministic twin mode):
+Copy .env.example to .env if you want to connect live QNX 8.0 QEMU, Google Gemini (model set by GEMINI_MODEL, default gemini-3.5-flash-lite), or Atlassian Forge (all optional; defaults to zero-hardware deterministic twin mode):
 
 ```dotenv
 DEMO_MODE=1

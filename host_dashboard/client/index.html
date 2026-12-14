@@ -198,7 +198,7 @@
     </div>
     <div class="rail-wrap">
       <div class="with-tip">
-        <span class="tip" data-tip="4-Step Safety Gate Workflow:&#10;1. Baseline Probe: Measures normal QNX 8.0 response time on Prod (2222).&#10;2. Fault &amp; Jira Alert: Blocks release on deadline miss and opens a Jira bug.&#10;3. AI Sandbox Verify: Gemini 2.5 Flash tests core isolation on Sandbox (2223).&#10;4. HITL Unlock: Human engineer approves the verified policy for Prod.">?</span>
+        <span class="tip" data-tip="4-Step Safety Gate Workflow:&#10;1. Baseline Probe: Measures normal QNX 8.0 response time on Prod (2222).&#10;2. Fault &amp; Jira Alert: Blocks release on deadline miss and opens a Jira bug.&#10;3. AI Sandbox Verify: Gemini AI tests core isolation on Sandbox (2223).&#10;4. HITL Unlock: Human engineer approves the verified policy for Prod.">?</span>
         <div class="workflow-rail" id="workflow-rail">
           <div id="step-1" class="step-node active">1. Baseline Probe</div>
           <div id="step-2" class="step-node">2. Fault &amp; Jira Alert</div>
@@ -303,7 +303,7 @@
       <section id="hitl-card" class="paper-sheet" style="display: none;">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
           <span style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.16em;opacity:0.65;">⏸ Human-in-the-Loop Gate</span>
-          <span id="ai-source" style="background:rgba(14,165,233,0.14);color:#0369a1;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;">☁️ Gemini 2.5 Flash</span>
+          <span id="ai-source" style="background:rgba(14,165,233,0.14);color:#0369a1;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;">☁️ Gemini AI</span>
         </div>
         <div style="display:flex;align-items:center;gap:8px;margin:0 0 10px;">
           <span class="tip" data-tip="What This Fix Does in Plain English:&#10;• Isolated PID(s): The exact background app(s) causing the slowdown.&#10;• Runmask (0x02 / 0x04): Moves the noisy app onto its own separate processor lane so it cannot block safety tasks.&#10;• Priority (1–15): Lowers the noisy app's urgency so critical safety checks always go first.&#10;• Verified (µs): Measured reaction time in the Sandbox VM before asking for your sign-off.">?</span>
