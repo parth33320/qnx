@@ -225,7 +225,7 @@
   <div id="vignette" class="cine-layer cine-vignette"></div>
   <nav>
     <div class="brand">
-      <span class="tip tip-down" data-tip="Live vs. Twin Mode:&#10;• QNX 8.0 QEMU Live: Connected to a real QNX virtual computer measuring actual processor speed.&#10;• QNX 8.0 Twin: Built-in simulator mode so anyone can test the safety gate without extra hardware.">?</span>
+      <span class="tip tip-down" data-tip="Live vs. Twin Mode:&#10;• Live: QNX 8.0.0 = connected to a real QNX computer (running in QEMU). The version number is QNX&#8217;s own answer to the command uname -a, asked again at every check. Hover the badge to see the full answer.&#10;• QNX 8.0 Twin (demo) = built-in simulator, so anyone can try it without QNX. The numbers are pretend.">?</span>
       🛡️ QNX-Gate
       <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 QEMU Live</span>
     </div>
@@ -351,6 +351,13 @@
               </div>
             </div>
             <div class="swimlanes" id="cpu-swimlanes"></div>
+            <div id="qnx-raw-wrap" class="with-tip" style="display:none;align-items:flex-start;">
+              <span class="tip" data-tip="Proof it is real:&#10;This is the exact text QNX sent back for the numbers on this screen, word for word.&#10;Open a QNX terminal and run:&#10;cat /tmp/latest_probe.txt&#10;You will see the same text there.">?</span>
+              <div style="flex:1;">
+                <div style="font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin-bottom:4px;">Raw answer from QNX (unchanged)</div>
+                <pre id="qnx-raw" style="margin:0;padding:10px 12px;border-radius:10px;background:var(--panel-strong);border:1px solid var(--border);font-size:12px;line-height:1.5;white-space:pre-wrap;word-break:break-all;"></pre>
+              </div>
+            </div>
 
           </div>
         </details>
@@ -629,7 +636,8 @@
       }).join("");
 
       const safetyName = data.safety_proc || "safety_cluster";
-      const contenders = data.contenders || [];
+      // Live QNX: only draw programs that are really running (pid > 0).
+      const contenders = (data.contenders || []).filter(c => !data.qnx_live || Number(c.pid) > 0);
       const core0Contenders = contenders.filter(c => (c.runmask || "0x01").toLowerCase() === "0x01");
       const isolatedContenders = contenders.filter(c => (c.runmask || "0x01").toLowerCase() !== "0x01");
 
@@ -660,7 +668,17 @@
       badge.className = "status-pill " + (b ? "status-blocked" : "status-ok");
       badge.textContent = b ? "⛔ OTA BLOCKED — DEADLINE BREACH" : "✓ SAFE TO DEPLOY";
       document.getElementById("vignette").className = "cine-layer cine-vignette" + (b ? " cine-tension" : "");
-      document.getElementById("qnx-badge").textContent = data.qnx_live ? "● QNX 8.0 QEMU Live" : "● QNX 8.0 Twin";
+      const rawWrap = document.getElementById("qnx-raw-wrap");
+      if (data.qnx_live && data.qnx_raw) { document.getElementById("qnx-raw").textContent = data.qnx_raw; rawWrap.style.display = "flex"; }
+      else { rawWrap.style.display = "none"; }
+      const qb = document.getElementById("qnx-badge");
+      if (data.qnx_live) {
+        qb.textContent = data.qnx_version ? `● Live: QNX ${data.qnx_version}` : "● QNX 8.0 QEMU Live";
+        qb.title = data.qnx_uname ? `QNX answered "uname -a":\n${data.qnx_uname}` : "Connected to QNX running in QEMU";
+      } else {
+        qb.textContent = "● QNX 8.0 Twin (demo)";
+        qb.title = "Demo mode: no QNX connected, the numbers are simulated";
+      }
       document.getElementById("lat-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
       document.getElementById("deadline-val").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})`;
       document.getElementById("exec-industry").textContent = data.label || "Safety-Critical RTOS";
@@ -835,7 +853,7 @@
         { title: "Welcome! 👋",
           text: "This short tour shows you how to use QNX-Gate. The screen goes grey, and only the part we talk about lights up. Click Next to go on. Tip: use “🔍 Text” at the top to make everything bigger." },
         { target: "#qnx-badge", title: "Real or pretend?",
-          text: "“QNX 8.0 QEMU Live” = the numbers come from a real QNX computer. “QNX 8.0 Twin” = pretend numbers (no QNX connected)." },
+          text: "“Live: QNX 8.0.0” = the numbers come from a real QNX computer, and QNX itself reports that version number. “QNX 8.0 Twin (demo)” = pretend numbers (no QNX connected)." },
         { target: "#workflow-rail", title: "The 4 steps",
           text: "The demo has 4 steps. The bright step is where you are now." },
         { target: ["#gate-badge", "#lat-val", "#deadline-val"], title: "Green or red",

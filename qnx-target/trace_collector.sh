@@ -18,11 +18,14 @@ if [ -n "$CPID" ]; then
   CCPU=$(awk -v a="$U0" -v b="$U1" -v e="$EL" 'BEGIN{ if (a != "" && b != "" && e > 0) { c = (b - a) * 100000000 / e; if (c > 100) c = 100; if (c < 0) c = 0; printf "%.1f", c } else printf "0.0" }')
   CLINE="CONTENDER_PID=$CPID CONTENDER_CPU=$CCPU CONTENDER_PRIO=${CPRIO:-24} CONTENDER_RUNMASK=${CMASK:-0x1}"
 fi
+UNAME=$(uname -a)
 echo "$OUT"
 [ -n "$CLINE" ] && echo "$CLINE"
+echo "QNX_UNAME=$UNAME"
 {
   echo "=== Last QNX check (same numbers the dashboard shows) ==="
   date
+  echo "$UNAME"
   echo "$OUT"
   if [ -n "$CLINE" ]; then echo "$CLINE"; else echo "No chaos_workload running (system is calm)"; fi
 } > /tmp/latest_probe.tmp 2>/dev/null && mv /tmp/latest_probe.tmp /tmp/latest_probe.txt

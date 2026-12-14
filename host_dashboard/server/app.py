@@ -145,6 +145,10 @@ def get_telemetry(profile: str = "automotive"):
         # These two are not measured on the live target yet: the UI shows "—".
         report["aps_headroom_pct"] = None
         report["inversion_events"] = None
+        # The target's own answer to `uname -a`: proof that this is real QNX.
+        report["qnx_version"] = live.get("qnx_version")
+        report["qnx_uname"] = live.get("qnx_uname")
+        report["qnx_raw"] = live.get("raw", "")
     report["label"] = st["label"]
     report["recall_risk_usd"] = st["recall_risk_usd"]
     report["twin_kind"] = st["twin_kind"]

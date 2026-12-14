@@ -107,3 +107,13 @@ def test_ui_marks_demo_only_scenarios_and_blank_kpis():
     assert "demo mode only" in html
     assert "markDemoOnlyOptions" in html
     assert "Not measured on live QNX yet" in html
+
+
+def test_live_badge_uses_qnx_own_version_answer(monkeypatch):
+    out = FAULT_STDOUT + "QNX_UNAME=QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64\n"
+    res = parse_qnx_probe_output(out)
+    assert res["qnx_version"] == "8.0.0"
+    _fresh_state(monkeypatch, out)
+    rep = app_module.get_telemetry("automotive")
+    assert rep["qnx_version"] == "8.0.0"
+    assert rep["qnx_uname"].startswith("QNX ")

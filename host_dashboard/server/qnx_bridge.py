@@ -87,6 +87,7 @@ def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -
     """Parses JSON timing metrics and kernel trace event counts from QNX 8.0 stdout."""
     metrics: Dict[str, Any] = {"pid": 0, "deadline_us": 16000, "max_latency_us": 0, "misses": 0}
     trace_events = 0
+    uname = ""
     contender = {"pid": 0, "name": contender_name, "cpu_pct": 10.0, "priority": 10, "runmask": "0x03"}
 
     for line in (stdout or "").splitlines():
@@ -96,6 +97,8 @@ def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -
                 metrics.update(json.loads(s))
             except json.JSONDecodeError:
                 pass
+        elif s.startswith("QNX_UNAME="):
+            uname = s.split("=", 1)[1].strip()  # e.g. "QNX noname 8.0.0 ... x86pc x86_64"
         elif s.startswith("TRACE_EVENTS="):
             trace_events = int(s.split("=", 1)[1] or 0)
         elif s.startswith("CONTENDER_PID="):
@@ -120,6 +123,11 @@ def parse_qnx_probe_output(stdout: str, contender_name: str = "driver_cam_ai") -
     for key in ("min_latency_us", "avg_latency_us", "elapsed_us"):
         if key in metrics:
             result[key] = metrics[key]
+    if uname:
+        result["qnx_uname"] = uname
+        parts = uname.split()
+        if len(parts) >= 3 and parts[0] == "QNX":
+            result["qnx_version"] = parts[2]
     return result
 
 
@@ -131,7 +139,9 @@ def run_qnx_probe(deadline_us: int, contender_name: str) -> Optional[Dict[str, A
         rc, out, _ = _exec_ssh(f"/tmp/trace_collector.sh {int(deadline_us)} 30", timeout=15)
         if rc != 0:
             return None
-        return parse_qnx_probe_output(out, contender_name=contender_name)
+        res = parse_qnx_probe_output(out, contender_name=contender_name)
+        res["raw"] = (out or "").strip()[-2000:]  # exactly what QNX printed, shown in the dashboard as proof
+        return res
     except Exception:
         return None
 
