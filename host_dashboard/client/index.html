@@ -1504,7 +1504,19 @@
     async function startOver() {
       forgetSuggestions();
       flipBack();
-      const r = await withBusy("btn-start-over", "⏳ Stopping the bad update on QNX…", () => fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile() }) }).then(x => x.json()));
+      let r;
+      try {
+        r = await withBusy("btn-start-over", "⏳ Stopping the bad update on QNX…", async () => {
+          const x = await fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile: activeApiProfile() }) });
+          if (!x.ok) throw new Error("HTTP " + x.status);
+          return x.json();
+        });
+      } catch (e) {
+        showProblem("⚠️ Start over needs the newest server. Please restart the dashboard (stop it, then run start-local.ps1 again).");
+        return;
+      }
+      // Forget the old problem and the old fix, so the page really starts again at step 1.
+      lastFaultSnapshot = null; verifiedAfterSnapshot = null; matrixView = "before";
       renderReport(r);
       setWorkflowStep(r.violation ? 2 : 1, Boolean(r.violation));
       await refreshObservability();
