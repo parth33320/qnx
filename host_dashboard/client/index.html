@@ -490,8 +490,8 @@
         <div class="hero-top">
           <div id="gate-badge" class="status-pill status-ok">✓ SAFE TO DEPLOY</div>
           <div style="display:inline-flex;align-items:center;gap:6px;">
-            <span class="tip tip-down-right" data-tip="What is the limit?&#10;• The limit is the longest the safety program may ever take to answer. Slower than that = dangerous.&#10;• Engineers call this limit the SLA.&#10;• Green “below the limit”: safe, with time to spare.&#10;• Red “over the limit”: too slow, so the update is stopped.">?</span>
-            <div id="sla-summary-pill" class="sla-headline">88% below the limit</div>
+            <span class="tip tip-down-right" data-tip="What is the limit?&#10;• The limit is the longest the safety program may ever take to answer. Slower than that = dangerous.&#10;• Engineers call this limit the SLA.&#10;• This box shows the slowest answer as a percent of the limit, the same numbers as the bars below.&#10;• Under 100% (green): safe, with time to spare.&#10;• Over 100% (red): too slow, so the update is stopped.">?</span>
+            <div id="sla-summary-pill" class="sla-headline">12% of the limit</div>
           </div>
         </div>
 
@@ -807,15 +807,12 @@
         else if (e.key === "Escape") mark(-1);
       });
     }
-    // "6× better" for big wins, "40% better" for small ones. Both are true ratios (not percentage-point gaps).
-    // 338% of the limit -> "3.4× the limit"; 106% -> "6% over the limit". Matches the "% of limit" numbers on the bars.
-    function overText(pctOfLimit) {
-      return pctOfLimit >= 200 ? `${(pctOfLimit / 100).toFixed(1)}× the limit` : `${Math.max(1, pctOfLimit - 100)}% over the limit`;
-    }
+    // Everything in percent, the same way as the bars: "339% of the limit".
+    function overText(pctOfLimit) { return `${Math.round(pctOfLimit)}% of the limit`; }
+    // How much lower the new value is: 339% -> 67% is "80% lower" (never above 100%, so never confusing).
     function betterText(before, after) {
       if (!(before > 0) || !(after >= 0) || after >= before) return "no better";
-      if (after === 0 || before / after >= 2) return after === 0 ? "much better" : `${Math.round(before / after)}× better`;
-      return `${Math.round((1 - after / before) * 100)}% better`;
+      return `${Math.max(1, Math.round((1 - after / before) * 100))}% lower`;
     }
     function buildLineChart(times, deadline, live, sandbox) {
       const el = document.getElementById("line-chart");
@@ -950,13 +947,12 @@
       const ratioPct = Math.round((curLat / deadline) * 100);
       const headlineEl = document.getElementById("sla-summary-pill");
       if (isBlocked) {
-        headlineEl.textContent = overText(ratioPct);
+        headlineEl.textContent = `${overText(ratioPct)}: too slow`;
         headlineEl.style.color = "var(--danger-text)";
       } else {
-        const underPct = Math.max(1, 100 - ratioPct);
         headlineEl.textContent = lastFaultSnapshot
-          ? `Was ${overText(Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100))} → now ${underPct}% below`
-          : `${underPct}% below the limit`;
+          ? `Was ${Math.round((lastFaultSnapshot.max_latency_us / deadline) * 100)}% of the limit → now ${ratioPct}%`
+          : overText(ratioPct);
         headlineEl.style.color = "var(--success)";
       }
 
