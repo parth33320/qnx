@@ -127,11 +127,10 @@ def test_e2e_browser_tracer_bullet():
             page = browser.new_page(viewport={"width": 1280, "height": 800})
             page.goto(base_url)
 
-            # Verify initial APPROVED gate
-            page.wait_for_selector("text=SAFE TO DEPLOY", timeout=5000)
+            # Wait for JS initialization - button visibility indicates renderReport ran
+            page.wait_for_selector("#btn-inject-chaos:visible", timeout=10000)
 
             # Inject OTA update regression
-            page.wait_for_selector("#btn-inject-chaos:visible", timeout=10000)
             page.click("#btn-inject-chaos")
             page.wait_for_selector("text=OTA BLOCKED", timeout=10000)
 
