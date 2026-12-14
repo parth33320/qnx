@@ -243,7 +243,7 @@
           <div class="viz-panel" id="dumbbell-panel">
             <div class="viz-header">
               <div class="viz-title-wrap">
-                <span class="tip" data-tip="How to Read the SLA Dumbbell Chart:&#10;• All metrics are normalized against the 100% SLA Limit (dashed amber vertical line).&#10;• Red Dot = Fault reading (right of dashed line = SLA breach).&#10;• Green Dot = Appears only after AI Tune &amp; Verify proves the fix works (left of dashed line = safe).&#10;• Bar Gradient (Red → Green): Shows the risk reduction once verified.">?</span>
+                <span id="dumbbell-tip" class="tip" data-tip="How to Read the SLA Dumbbell Chart:&#10;• All metrics are normalized against the 100% SLA Limit (dashed amber vertical line).&#10;• Red Dot = Fault reading (right of dashed line = SLA breach).&#10;• Green Dot = Appears only after AI Tune &amp; Verify proves the fix works (left of dashed line = safe).&#10;• Bar Gradient (Red → Green): Shows the risk reduction once verified.">?</span>
                 <span class="viz-title">SLA Normalized Shift</span>
               </div>
               <span class="viz-stat" id="dumbbell-stat">All Metrics Safe</span>
@@ -272,17 +272,20 @@
               </div>
             </div>
             <div class="swimlanes" id="cpu-swimlanes"></div>
-            <div class="with-tip">
+
+            <!-- Visible Active Process Table (always visible for CEO/Engineer) -->
+            <div class="with-tip" style="margin: 14px 0;">
               <span class="tip" data-tip="Active QNX Processes (pidin):&#10;• Process: Background workload competing with the safety loop.&#10;• PID: QNX Process ID handle targeted by the kernel policy.&#10;• CPU: Percentage of processor cycles consumed.&#10;• Prio: QNX scheduling priority (higher preempts lower).&#10;• Mask: CPU core runmask (0x01 = Core 0, 0x02 = Core 1).">?</span>
-              <div class="tm-table-wrap" style="flex:1;">
+              <div class="tm-table-wrap">
                 <table class="tm-table">
                   <thead><tr><th>Process</th><th>PID</th><th>CPU</th><th>Prio</th><th>Mask</th></tr></thead>
                   <tbody id="proc-list"></tbody>
                 </table>
               </div>
             </div>
-          </div>
-        </details>
+
+            <!-- Engineer Drill-Down Accordion -->
+            <details class="eng-drawer" id="eng-swimlane-drawer">
 
         <div class="cta-stack">
           <div id="step1-actions" class="with-tip">
@@ -327,6 +330,16 @@
     let verifiedAfterSnapshot = null;
     let matrixView = "before";
     let latestData = null;
+
+    
+    const DUMBBELL_TIPS = {
+      automotive: "How to Read the SLA Dumbbell Chart (Automotive SDV):\n• Dashed Line (100% SLA): The 16 ms limit before a brake alert is dangerously late. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast the radar-to-brake warning fires compared to the 16 ms limit.\n• Timing Wobble: Erratic lag spikes on the dashboard screen when the AI camera update interrupts braking checks.\n• CPU Partition Load: How close the AI camera app is to starving the car's guaranteed safety processor lane.",
+      medical: "How to Read the SLA Dumbbell Chart (ICU Ventilator):\n• Dashed Line (100% SLA): The 5 ms limit for steady patient oxygen delivery. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast the ventilator adjusts airway pressure compared to the 5 ms limit.\n• Timing Wobble: Irregular pauses between breaths when hospital record uploads interrupt patient monitoring.\n• CPU Partition Load: How close hospital telemetry traffic is to starving the ventilator's guaranteed processor lane.",
+      robotics: "How to Read the SLA Dumbbell Chart (Robot E-Stop):\n• Dashed Line (100% SLA): The 2 ms limit to lock robot brakes when a worker trips the sensor. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast the arm halts after a worker enters the safety zone compared to the 2 ms limit.\n• Timing Wobble: Unpredictable extra arm swing caused when camera part-inspection interrupts brake checks.\n• CPU Partition Load: How close the vision camera app is to starving the robot's guaranteed emergency-stop lane.",
+      aerospace: "How to Read the SLA Dumbbell Chart (Avionics Flight Bus):\n• Dashed Line (100% SLA): The 4 ms limit for wing and rudder stability adjustments. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast wing flaps and rudder respond in turbulence compared to the 4 ms limit.\n• Timing Wobble: Sluggish control-surface stuttering when cabin satellite Wi-Fi bursts interrupt flight control.\n• CPU Partition Load: How close cabin satcom traffic is to starving the aircraft's guaranteed flight-control lane.",
+      energy: "How to Read the SLA Dumbbell Chart (Smart Grid Breaker):\n• Dashed Line (100% SLA): The 3 ms limit to trip a substation breaker during a power surge. Red = Before fix, Green = After fix.\n• Reaction Latency: How fast the protective relay trips a faulty power line compared to the 3 ms limit.\n• Timing Wobble: Delayed surge-trip timing when grid analytics workloads interrupt breaker monitoring.\n• CPU Partition Load: How close SCADA analytics is to starving the substation's guaranteed protection lane.",
+      blind: "How to Read the SLA Dumbbell Chart (Blind Stress Test):\n• Dashed Line (100% SLA): The strict safety time limit. Red = Before fix, Green = After fix.\n• Reaction Latency: Slowest safety-check response time relative to the deadline.\n• Timing Wobble: Erratic timing swings caused by randomized unknown background processes.\n• CPU Partition Load: Processor crowding threatening the safety group's guaranteed reserve."
+    };
 
     const MATRIX_TIPS = {
       automotive: "1,000 Brake & Collision Checks:\n• Scales live safety_cluster telemetry into a 1,000-check reliability view (50 × 20).\n• Green Square = Collision alert fired within 16 ms.\n• Red Square = Brake warning lagged behind radar sensor as car approached a stopped vehicle.\n• Toggle 'After Fix' once Sandbox/Prod verification completes.",
@@ -552,6 +565,8 @@
       const sel = document.getElementById("profile-select").value;
       document.getElementById("scenario-title-tip").setAttribute("data-tip", SCENARIO_TIPS[sel] || SCENARIO_TIPS.automotive);
       document.getElementById("matrix-tip").setAttribute("data-tip", MATRIX_TIPS[sel] || MATRIX_TIPS.automotive);
+      const dTip = document.getElementById("dumbbell-tip");
+      if (dTip) dTip.setAttribute("data-tip", DUMBBELL_TIPS[sel] || DUMBBELL_TIPS.automotive);
 
       const isBlind = sel === "blind";
       if (isBlind) {

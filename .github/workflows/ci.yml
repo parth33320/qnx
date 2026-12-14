@@ -1,0 +1,25 @@
+name: QNX-Gate Automated Verification
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python & Playwright dependencies
+        run: |
+          pip install -r requirements.txt playwright
+          python -m playwright install --with-deps chromium
+      - name: Run Full Unit, API & Playwright E2E Suite
+        env:
+          PYTHONPATH: "."
+          DEMO_MODE: "1"
+        run: pytest -v
