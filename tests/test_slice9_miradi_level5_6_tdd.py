@@ -33,7 +33,7 @@ def test_e2e_browser_level5_continual_learning_ui(tmp_path):
     """LEVEL 5 E2E (Playwright): Verifies a failed attempt writes a new rule to lessons_learned.json and renders in UI."""
     pw = pytest.importorskip("playwright.sync_api")
     skill_dir = Path("qnx-skill")
-    lessons_file = skill_dir / "lessons_learned.json"
+    lessons_file = tmp_path / "lessons_learned.json"  # temp copy: never touch the real AI lessons
     backup = lessons_file.read_text(encoding="utf-8") if lessons_file.exists() else "[]"
 
     try:
@@ -42,7 +42,7 @@ def test_e2e_browser_level5_continual_learning_ui(tmp_path):
             s.bind(("", 0))
             port = s.getsockname()[1]
 
-        env = {**os.environ, "DEMO_MODE": "1", "PYTHONPATH": ".", "QNX_AUDIT_DB": str(tmp_path / "l5.db")}
+        env = {**os.environ, "DEMO_MODE": "1", "PYTHONPATH": ".", "QNX_AUDIT_DB": str(tmp_path / "l5.db"), "QNX_LESSONS_PATH": str(lessons_file)}
         proc = subprocess.Popen(["python", "-m", "uvicorn", "host_dashboard.server.app:app", "--port", str(port)], env=env)
         try:
             for _ in range(30):

@@ -12,7 +12,8 @@ from qnx_sandbox_executor import verify_on_sandbox_vm, runmask_to_core
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_SKILL_PATH = ROOT_DIR / "qnx-skill" / "SKILL.md"
-DEFAULT_LESSONS_PATH = ROOT_DIR / "qnx-skill" / "lessons_learned.json"
+# QNX_LESSONS_PATH lets tests use a temporary file instead of the real lessons.
+DEFAULT_LESSONS_PATH = Path(os.environ.get("QNX_LESSONS_PATH") or (ROOT_DIR / "qnx-skill" / "lessons_learned.json"))
 
 PROFILES: Dict[str, Dict[str, Any]] = {
     "automotive": {
