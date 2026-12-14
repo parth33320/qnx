@@ -214,6 +214,22 @@
     body .tour-card h4 { font-size: calc(18px * var(--ui-scale)); }
     body .tour-nav button { font-size: calc(14px * var(--ui-scale)); }
 
+    /* ---------- Calm layout: more space, quieter help icons, one clear button ---------- */
+    nav { max-width: 1240px; padding: 14px 24px; }
+    .nav-pills { gap: 8px; }
+    .exec-banner { margin-bottom: 20px; }
+    .rail-wrap { margin-bottom: 24px; }
+    .focal-card { padding: 30px 32px; }
+    .hero-top { margin-bottom: 14px; }
+    .deadline-caption { margin-bottom: 20px; }
+    .cta-stack { margin: 4px 0 8px; }
+    .cta-stack button { padding: 16px; font-size: 16px; border-radius: 16px; }
+    .ceo-viz-grid { gap: 18px; margin: 24px 0 20px; }
+    .viz-panel { padding: 18px; }
+    details.eng-drawer { margin-top: 0; }
+    .tip { background: transparent; color: var(--muted-foreground); opacity: 0.7; }
+    .tip:hover, .tip:focus-visible { opacity: 1; color: var(--primary); border-color: var(--primary); }
+
     /* People who turn off animations in their OS get a calm, still screen */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -233,7 +249,7 @@
       <div class="nav-group">
         <span class="tip tip-down" data-tip="Industry Scenarios &amp; Stress Test:&#10;• Automotive SDV (16 ms): AI camera update delaying forward-collision braking alerts.&#10;• ICU Ventilator (5 ms): Hospital telemetry upload delaying patient breathing pressure control.&#10;• Robot E-Stop (2 ms): Camera inspection stalling emergency robot braking.&#10;• Avionics Bus (4 ms): Cabin satellite traffic delaying wing/rudder flight adjustments.&#10;• Smart Grid (3 ms): Analytics workload delaying substation surge-breaker trip.&#10;• Blind Stress Test: Spawns random unnamed processes to prove zero-keyword AI generalization.&#10;&#10;With live QNX, only Automotive runs on the real system. The others are marked &#8220;demo mode only&#8221;.">?</span>
         <select id="profile-select" onchange="onProfileChange()">
-          <option value="automotive" selected>Choose Demo Scenario</option>
+          <option value="automotive" selected>🏭 Choose scenario</option>
           <option value="automotive">Automotive SDV (16,000 µs)</option>
           <option value="medical">ICU Ventilator (5,000 µs)</option>
           <option value="robotics">Robot E-Stop (2,000 µs)</option>
@@ -244,22 +260,21 @@
       </div>
       <div class="nav-group">
         <select id="theme-select" onchange="setTheme(this.value)">
-          <option value="obsidian" selected>Choose Color Theme</option>
-          <option value="obsidian">Obsidian</option>
-          <option value="cobalt">Cobalt</option>
-          <option value="daylight">Daylight</option>
+          <option value="obsidian" selected>🎨 Obsidian</option>
+          <option value="cobalt">🎨 Cobalt</option>
+          <option value="daylight">🎨 Daylight</option>
         </select>
       </div>
       <div class="nav-group">
         <select id="size-select" onchange="setTextSize(this.value)" title="Make all text and buttons bigger" aria-label="Text size">
-          <option value="1">🔍 Text: Normal</option>
-          <option value="1.15">🔍 Text: Large</option>
-          <option value="1.3">🔍 Text: Extra large</option>
+          <option value="1">🔍 Normal text</option>
+          <option value="1.15">🔍 Large text</option>
+          <option value="1.3">🔍 Extra large text</option>
         </select>
       </div>
       <div class="nav-group">
-        <span class="tip tip-down-right" data-tip="Audit &amp; Memory:&#10;• Skill Memory: Rules learned from past sandbox failures.&#10;• SQLite Audit Trail: Log of every latency fix and human approval.">?</span>
-        <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 Audit &amp; Memory</button>
+        <span class="tip tip-down-right" data-tip="History (Audit &amp; Memory):&#10;• Skill Memory: Rules learned from past sandbox failures.&#10;• SQLite Audit Trail: Log of every latency fix and human approval.">?</span>
+        <button type="button" class="pill-btn" onclick="toggleDrawer(true)">📋 History</button>
       </div>
       <div class="nav-group">
         <button type="button" id="tour-btn" class="pill-btn" onclick="QnxTour.start()" title="Show the step-by-step tour again">❓ Tutorial</button>
@@ -298,6 +313,14 @@
           <div id="lat-val" class="latency-big">-- µs</div>
         </div>
         <div id="deadline-val" class="deadline-caption">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
+        <div class="cta-stack">
+          <div id="step1-actions" class="with-tip">
+            <span class="tip" data-tip="Test Triggers:&#10;• Deploy Buggy OTA: Simulates a bad update saturating Core 0 and opens a Jira bug.&#10;• Blind Stress Test (in top menu): Spawns 2-4 random unnamed apps to prove AI generalizes.">?</span>
+            <button id="btn-inject-chaos" class="btn-danger" style="flex:1;" onclick="injectChaos()">⚡ Deploy Buggy OTA</button>
+            <button id="btn-blind-random" class="btn-danger" style="flex:1;display:none;" onclick="runBlindRandom()">🎲 Run Blind Stress Test</button>
+          </div>
+          <button id="btn-ai-optimize" class="btn-shine" style="display:none;width:100%;" onclick="runOptimize()">✨ AI Tune &amp; Verify</button>
+        </div>
 
         <!-- CEO & Executive Visuals: Single Interactive 1,000-Check Grid + SLA Dumbbell Chart -->
         <div class="ceo-viz-grid">
@@ -373,14 +396,6 @@
           </div>
         </div>
 
-        <div class="cta-stack">
-          <div id="step1-actions" class="with-tip">
-            <span class="tip" data-tip="Test Triggers:&#10;• Deploy Buggy OTA: Simulates a bad update saturating Core 0 and opens a Jira bug.&#10;• Blind Stress Test (in top menu): Spawns 2-4 random unnamed apps to prove AI generalizes.">?</span>
-            <button id="btn-inject-chaos" class="btn-danger" style="flex:1;" onclick="injectChaos()">⚡ Deploy Buggy OTA</button>
-            <button id="btn-blind-random" class="btn-danger" style="flex:1;display:none;" onclick="runBlindRandom()">🎲 Run Blind Stress Test</button>
-          </div>
-          <button id="btn-ai-optimize" class="btn-shine" style="display:none;width:100%;" onclick="runOptimize()">✨ AI Tune &amp; Verify</button>
-        </div>
       </section>
 
       <section id="hitl-card" class="paper-sheet" style="display: none;">
