@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>QNX-Gate — Deterministic RTOS Release Gate</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b5cad'/%3E%3Cpath d='M9 16l5 5 9-10' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <style>
     :root, [data-theme="obsidian"] {
       --background: oklch(0.14 0.015 245); --foreground: oklch(0.96 0.01 240); --card: oklch(0.19 0.02 245);
@@ -210,8 +211,8 @@
     /* Text size control (Normal / Large / Extra large) */
     :root { --ui-scale: 1; }
     nav, main, .drawer { zoom: var(--ui-scale); }
-    body .tour-card { width: min(calc(390px * var(--ui-scale)), calc(100vw - 24px)); font-size: calc(15px * var(--ui-scale)); }
-    body .tour-card h4 { font-size: calc(18px * var(--ui-scale)); }
+    body .tour-card { width: min(calc(420px * var(--ui-scale)), calc(100vw - 24px)); font-size: calc(15px * var(--ui-scale)); }
+    body .tour-card h4 { font-size: calc(19px * var(--ui-scale)); }
     body .tour-nav button { font-size: calc(14px * var(--ui-scale)); }
 
     /* ---------- Calm layout: more space, quieter help icons, one clear button ---------- */
@@ -231,6 +232,17 @@
     .tip:hover, .tip:focus-visible { opacity: 1; color: var(--primary); border-color: var(--primary); }
 
     .lane-label { white-space: nowrap; }
+    .plain-fix { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); font-size: 14px; line-height: 1.55; }
+    .plain-fix:empty { display: none; }
+    #problem-toast { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px);
+      background: #7f1d1d; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+    /* Menus keep the same width whatever their options say, so the top bar never jumps */
+    #profile-select { width: 15em; text-overflow: ellipsis; }
+    #theme-select { width: 9.5em; }
+    #size-select { width: 12.5em; }
+    /* Until the first answer arrives, show only the "measuring" message, not empty boxes */
+    .is-loading #gate-badge, .is-loading #sla-summary-pill, .is-loading .tip,
+    .is-loading .cta-stack, .is-loading .ceo-viz-grid { visibility: hidden; }
     .lane-seg { display: block; min-width: 0; line-height: 22px; text-align: center; text-overflow: ellipsis; }
 
     /* ---------- Help bubbles: shown by script so they always fit on screen (tap on phones) ---------- */
@@ -283,7 +295,7 @@
     <div class="brand">
       <span class="tip tip-down" data-tip="Live vs. Twin Mode:&#10;• Live: QNX 8.0.0 = connected to a real QNX computer (running in QEMU). The version number is QNX&#8217;s own answer to the command uname -a, asked again at every check. Hover the badge to see the full answer.&#10;• QNX 8.0 Twin (demo) = built-in simulator, so anyone can try it without QNX. The numbers are pretend.">?</span>
       🛡️ QNX-Gate
-      <span id="qnx-badge" class="pill-btn pill-live">● QNX 8.0 QEMU Live</span>
+      <span id="qnx-badge" class="pill-btn pill-live">● Connecting…</span>
     </div>
     <div class="nav-pills">
       <div class="nav-group">
@@ -339,7 +351,7 @@
       </div>
     </div>
     <div class="stage-wrap">
-      <section id="gate-card" class="focal-card">
+      <section id="gate-card" class="focal-card is-loading">
         <div class="hero-top">
           <div id="gate-badge" class="status-pill status-ok">✓ SAFE TO DEPLOY</div>
           <div style="display:inline-flex;align-items:center;gap:6px;">
@@ -350,7 +362,7 @@
 
         <div style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
           <span class="tip" data-tip="How Fast is a Microsecond (µs)?&#10;• 1,000 µs = 1 millisecond (a human eye blink takes 300,000 µs).&#10;• This number shows the slowest reaction time recorded during safety checks.&#10;• Staying below the Hard Safety Deadline means the product is safe to ship.">?</span>
-          <div id="lat-val" class="latency-big">-- µs</div>
+          <div id="lat-val" class="latency-big" aria-live="polite">-- µs</div>
         </div>
         <div id="deadline-val" class="deadline-caption">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
         <div class="cta-stack">
@@ -448,6 +460,7 @@
           <h2 style="margin:0;font-size:21px;font-weight:800;">Proposed QNX Kernel Policy</h2>
         </div>
         <p id="ai-diag" style="margin:0 0 12px;font-size:13.5px;line-height:1.55;opacity:0.88;"></p>
+        <p id="ai-plain" class="plain-fix" aria-live="polite"></p>
         <div id="spec-grid" class="spec-row"></div>
         <div id="ai-diff"></div>
         <div class="cta-row" style="margin-top:18px;">
@@ -461,8 +474,8 @@
   <div id="drawer-bg" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
   <aside id="obs-drawer" class="drawer">
     <div style="display:flex;justify-content:space-between;align-items:center;"><h3>Observability &amp; Memory</h3><button type="button" class="pill-btn" onclick="toggleDrawer(false)">✕</button></div>
-    <div class="drawer-sec"><div class="drawer-label">🧠 Continual Learning Rules (Skill Memory)</div><ul id="learned-rules-list" class="obs-list"><li>No failure rules recorded yet. Run AI Tune &amp; Verify to generate rules.</li></ul></div>
-    <div class="drawer-sec"><div class="drawer-label">📋 Persistent Audit Trail (SQLite)</div><ul id="audit-trace-list" class="obs-list"><li>No proposals audited yet.</li></ul></div>
+    <div class="drawer-sec"><div class="drawer-label">🧠 What the AI learned from past mistakes</div><ul id="learned-rules-list" class="obs-list"><li>No failure rules recorded yet. Run AI Tune &amp; Verify to generate rules.</li></ul></div>
+    <div class="drawer-sec"><div class="drawer-label">📋 Every decision, saved (audit log)</div><ul id="audit-trace-list" class="obs-list"><li>No proposals audited yet.</li></ul></div>
   </aside>
 
   <script>
@@ -719,6 +732,7 @@
     }
 
     function renderReport(data) {
+      document.getElementById("gate-card").classList.remove("is-loading");
       const b = Boolean(data.violation || data.status === "BLOCKED");
       const badge = document.getElementById("gate-badge");
       badge.className = "status-pill " + (b ? "status-blocked" : "status-ok");
@@ -796,14 +810,37 @@
     function activeApiProfile() { const v = document.getElementById("profile-select").value; return v === "blind" ? "automotive" : v; }
     function onProfileChange() { lastFaultSnapshot = null; verifiedAfterSnapshot = null; matrixView = "before"; flipBack(); refresh(); }
 
+    // Friendly message instead of a frozen screen when the server or QNX does not answer.
+    function showProblem(msg) {
+      let t = document.getElementById("problem-toast");
+      if (!t) { t = document.createElement("div"); t.id = "problem-toast"; t.setAttribute("role", "alert"); document.body.appendChild(t); }
+      t.textContent = msg; t.style.display = "block";
+      clearTimeout(showProblem._h); showProblem._h = setTimeout(() => { t.style.display = "none"; }, 9000);
+    }
+    window.addEventListener("unhandledrejection", () => showProblem("⚠️ Something did not answer (server or QNX). Please wait a few seconds and try again."));
+    function coresFromMask(m) {
+      const n = parseInt(m, 16); if (!Number.isFinite(n) || n <= 0) return "";
+      const c = []; for (let i = 0; i < 32; i++) if (n & (1 << i)) c.push(i);
+      return (c.length === 1 ? "core " : "cores ") + c.join(", ");
+    }
     async function refresh() {
       const lat = document.getElementById("lat-val");
       if (lat.textContent.startsWith("--")) {
         lat.textContent = "⏳";
         document.getElementById("deadline-val").textContent = "Measuring on QNX: 30 real safety checks…";
       }
-      const r = await fetch(`/api/telemetry?profile=${encodeURIComponent(activeApiProfile())}`);
-      const d = await r.json();
+      let d;
+      try {
+        const r = await fetch(`/api/telemetry?profile=${encodeURIComponent(activeApiProfile())}`);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        d = await r.json();
+      } catch (e) {
+        if (document.getElementById("gate-card").classList.contains("is-loading"))
+          document.getElementById("deadline-val").textContent = "Could not reach QNX yet. Trying again in 5 seconds…";
+        else showProblem("⚠️ Could not get new numbers from QNX. Trying again in 5 seconds…");
+        setTimeout(refresh, 5000);
+        return;
+      }
       renderReport(d);
       setWorkflowStep(d.violation ? 2 : 1, Boolean(d.violation));
       await refreshObservability();
@@ -885,7 +922,11 @@
         }
         document.getElementById("ai-source").textContent = `${opt.fix.source} · ${opt.fix.inference_ms}ms`;
         document.getElementById("ai-diag").textContent = opt.fix.diagnosis;
-        document.getElementById("spec-grid").innerHTML = `<div class="spec-chip"><span>Isolated</span>${(opt.fix.policies || [opt.fix]).length} PID(s)</div><div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}</div><div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div><div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>`;
+        document.getElementById("spec-grid").innerHTML = `<div class="spec-chip"><span>Isolated</span>${(opt.fix.policies || [opt.fix]).length} PID(s)</div><div class="spec-chip"><span>Runmask</span>${opt.fix.cpu_runmask}${coresFromMask(opt.fix.cpu_runmask) ? ` (${coresFromMask(opt.fix.cpu_runmask)})` : ""}</div><div class="spec-chip"><span>Priority</span>${opt.fix.new_priority}</div><div class="spec-chip"><span>Verified</span>${Number(opt.after_latency_us).toLocaleString()} µs</div>`;
+        const pols = opt.fix.policies || [opt.fix];
+        document.getElementById("ai-plain").textContent = opt.sandbox_verified
+          ? `In plain words: move the ${pols.length === 1 ? "noisy program" : pols.length + " noisy programs"} to CPU ${coresFromMask(opt.fix.cpu_runmask) || opt.fix.cpu_runmask} with priority ${opt.fix.new_priority}, so the safety program keeps core 0 to itself. Tested on the sandbox QNX: ${Number(opt.after_latency_us).toLocaleString()} µs. A person must approve before it goes live.`
+          : "In plain words: the AI could not find a fix that passed the sandbox test, so nothing will be changed. A person must look at this.";
         document.getElementById("ai-diff").innerHTML = (opt.attempts || []).map(a => `<div class="attempt-line">${a.passed ? "✅" : "⚠️"} Attempt ${a.attempt} [${a.actor}]: ${a.measured_latency_us} µs (${a.fix.cpu_runmask}, Prio ${a.fix.new_priority})</div>`).join("");
         document.getElementById("hitl-approve-btn").style.display = (opt.escalated || !opt.sandbox_verified) ? "none" : "block";
         document.getElementById("gate-card").style.display = "none";
@@ -917,12 +958,36 @@
       box-shadow: 0 0 0 3px var(--primary), 0 0 26px 4px color-mix(in oklab, var(--primary) 55%, transparent); }
     .tour-ring.tour-action { pointer-events: none; animation: tour-pulse 1.3s ease-in-out infinite; }
     @keyframes tour-pulse { 50% { box-shadow: 0 0 0 5px var(--amber), 0 0 36px 10px color-mix(in oklab, var(--amber) 60%, transparent); } }
-    .tour-card { position: fixed; z-index: 10002; width: min(390px, calc(100vw - 24px)); background: var(--card); color: var(--foreground);
+    .tour-card { position: fixed; z-index: 10002; width: min(calc(420px * var(--ui-scale, 1)), calc(100vw - 24px)); background: var(--card); color: var(--foreground);
       border: 1px solid var(--primary); border-radius: 16px; padding: 18px 18px 14px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
       font-size: 15px; line-height: 1.5; transition: top .25s ease, left .25s ease; }
-    .tour-card h4 { margin: 0 0 6px; font-size: 18px; }
-    .tour-card p { margin: 0 0 12px; }
-    .tour-count { font-size: 12px; color: var(--muted-foreground); margin-bottom: 4px; }
+    .tour-card h4 { margin: 0 0 8px; font-size: calc(19px * var(--ui-scale, 1)); line-height: 1.3; }
+    .tour-card p { margin: 0 0 14px; font-size: calc(15.5px * var(--ui-scale, 1)); line-height: 1.6; }
+    .tour-do { font-size: calc(15px * var(--ui-scale, 1)); }
+    .tour-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .tour-count { font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+    .tour-bar { height: 4px; border-radius: 4px; background: var(--border); margin: -4px 0 12px; overflow: hidden; }
+    .tour-bar i { display: block; height: 100%; background: var(--primary); border-radius: 4px; transition: width .25s ease; }
+    .tour-level { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
+    .tour-level button { font: inherit; font-size: 12.5px; font-weight: 700; border: none; background: transparent; color: var(--muted-foreground);
+      padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+    .tour-level button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); }
+    .tour-card button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+    /* Daylight: white card, dark text, softer grey-out, strong blue ring */
+    [data-theme="daylight"] .tour-dim { background: rgba(15, 23, 42, 0.5); }
+    [data-theme="daylight"] .tour-card { background: #ffffff; color: #0f172a; border: 2px solid #0b5cad; box-shadow: 0 18px 50px rgba(15, 23, 42, .35); }
+    [data-theme="daylight"] .tour-card p { color: #1e293b; }
+    [data-theme="daylight"] .tour-count, [data-theme="daylight"] .tour-wait, [data-theme="daylight"] .tour-nav .tour-quit { color: #334155; }
+    [data-theme="daylight"] .tour-do { background: #fef3c7; border: 2px solid #92400e; color: #451a03; }
+    [data-theme="daylight"] .tour-nav button { border: 1.5px solid #475569; color: #0f172a; }
+    [data-theme="daylight"] .tour-nav .tour-next { background: #0b5cad; border-color: #0b5cad; color: #fff; }
+    [data-theme="daylight"] .tour-nav .tour-quit { border: none; }
+    [data-theme="daylight"] .tour-level { border-color: #475569; }
+    [data-theme="daylight"] .tour-level button { color: #334155; }
+    [data-theme="daylight"] .tour-level button[aria-pressed="true"] { background: #0b5cad; color: #fff; }
+    [data-theme="daylight"] .tour-ring { box-shadow: 0 0 0 4px #0b5cad, 0 0 0 8px rgba(255,255,255,.9); }
+    [data-theme="daylight"] .tour-bar { background: #cbd5e1; }
+    [data-theme="daylight"] .tour-bar i { background: #0b5cad; }
     .tour-do { background: color-mix(in oklab, var(--amber) 20%, transparent); border: 1px solid var(--amber); border-radius: 10px;
       padding: 8px 10px; font-weight: 700; margin-bottom: 12px; }
     .tour-nav { display: flex; gap: 8px; align-items: center; }
@@ -943,37 +1008,53 @@
 
       const steps = [
         { title: "Welcome! 👋",
-          text: "This short tour shows you how to use QNX-Gate. The screen goes grey, and only the part we talk about lights up. Click Next to go on. Tip: use “🔍 Text” at the top to make everything bigger." },
+          text: "A car runs many programs. One of them is a safety program (like the brakes). It must always answer on time. This app checks that before a car gets a software update. The tour takes 2 minutes. Pick “Simple” or “Technical” above, any time.",
+          tech: "QNX-Gate is a release gate for QNX 8.0. Before an OTA update ships, it measures a real-time safety task’s worst-case latency on a QNX target and blocks the release if the deadline (SLA) is missed. An AI proposes CPU-affinity/priority fixes, verifies them on a sandbox QNX VM, and a human approves." },
         { target: "#qnx-badge", title: "Real or pretend?",
-          text: "“Live: QNX 8.0.0” = the numbers come from a real QNX computer, and QNX itself reports that version number. “QNX 8.0 Twin (demo)” = pretend numbers (no QNX connected)." },
+          text: "“Live: QNX 8.0.0” = the numbers come from a real QNX computer. “Twin (demo)” = practice numbers.",
+          tech: "Live mode: telemetry comes over SSH from a QNX 8.0 VM (QEMU); the version is parsed from `uname -a` on the target. Hover the badge to see the full uname. Demo mode uses a deterministic digital twin, no target needed." },
         { target: "#workflow-rail", title: "The 4 steps",
-          text: "The demo has 4 steps. The bright step is where you are now." },
+          text: "1. Check. 2. Something breaks. 3. AI finds a fix. 4. A person says yes. The bright step is where you are.",
+          tech: "Pipeline: baseline probe → fault injection (CPU-starvation contender + Jira ticket via Forge webtrigger) → LLM remediation with sandbox verification loop → human-in-the-loop approval and apply to the production VM." },
         { target: ["#gate-badge", "#lat-val", "#deadline-val"], title: "Green or red",
-          text: "The big number = how late the safety program was, at worst. 1,000 µs = 1 millisecond. It must stay below the limit written under it. Green = safe to send the update. Red = blocked." },
+          text: "The big number = how late the safety program was. Smaller is better. It must stay under the limit. Green = OK to update. Red = stop.",
+          tech: "Worst-case (max) latency in µs across 30 iterations of safety_cluster pinned to core 0, measured with ClockCycles(). Gate = max_latency_us ≤ SLA deadline. Any miss blocks the OTA." },
         { target: "#waffle-panel", title: "30 safety checks",
-          text: "Each square is one check of the safety program. Green square = on time. Red square = late." },
-        { target: ".tm-table-wrap", title: "Busy programs",
-          text: "Other programs that use the computer. Prio = how important a program is (bigger = more important). Mask = which CPU core it runs on (0x01 = core 0, 0x02 = core 1)." },
+          text: "Each square is one check. Green = on time. Red = late.",
+          tech: "One cell per iteration. Red = that iteration exceeded the deadline (a deadline miss). “Before / After” switches between the fault run and the sandbox-verified run." },
+        { target: ".tm-table-wrap", title: "Other programs",
+          text: "Other programs running on the same computer. If one is too busy on the safety program’s core, the safety program gets late.",
+          tech: "Contender processes from `pidin`: PID, priority, runmask (CPU affinity bitmask: 0x01 = core 0, 0x02 = core 1) and CPU% from pidin times. In live mode only processes really running on QNX are shown." },
         { target: "#btn-inject-chaos", action: true, done: isBlocked, title: "Your turn: break it ⚡",
-          text: "This sends a bad update. It makes core 0 very busy, like a heavy AI camera program.",
+          text: "This button sends a bad update. It makes the safety program’s core very busy.",
+          tech: "Starts chaos_workload on QNX: a busy-loop contender pinned to core 0 at a priority that competes with the safety task (`on -C 0 -p …`), and files a Jira issue.",
           doText: "Click the glowing button “Deploy Buggy OTA”." },
         { target: ["#gate-badge", "#lat-val", "#deadline-val"], needs: isBlocked, title: "Blocked! 🔴",
-          text: "The safety program was late, so the gate turned red and blocked the update. The big number is now above the limit." },
+          text: "The safety program was late. So the update is stopped. Good — the gate did its job.",
+          tech: "Max latency now exceeds the SLA because the contender preempts / time-shares core 0. Gate state = OTA BLOCKED; jitter = max − min is shown in Engineer Details." },
         { target: "#btn-ai-optimize", action: true, done: () => shown($("#hitl-card")), title: "Your turn: let the AI fix it ✨",
-          text: "The AI looks for a fix. It tests each idea on a second QNX computer (the “sandbox”), not on the real one.",
+          text: "The AI looks for a fix. It tries each idea on a test computer first, never on the real one.",
+          tech: "Gemini proposes a policy (runmask + priority per contender). Each candidate is applied on the sandbox QNX VM and re-measured; failed attempts are fed back and saved as learned rules. Offline, a deterministic playbook is used.",
           doText: "Click the glowing button “AI Tune & Verify”. Then wait a few seconds." },
         { target: "#ai-diff", title: "What the AI tried",
-          text: "Each line is one try, measured on the sandbox QNX. ⚠️ = still too slow. ✅ = fast enough." },
-        { target: "#spec-grid", title: "The proposed fix",
-          text: "Runmask = the core the busy program moves to. Prio = its new importance. Nothing has changed on the real computer yet." },
+          text: "One line per try. ⚠️ = still too slow. ✅ = good enough.",
+          tech: "Each attempt shows measured max latency on the sandbox, the runmask and priority used. Only a ✅ (≤ SLA) attempt can be approved." },
+        { target: "#spec-grid", title: "The fix",
+          text: "In short: move the busy program to another core, so the safety program has its own core. Nothing changed on the real computer yet.",
+          tech: "Proposed kernel policy: contender PIDs isolated via runmask (e.g. 0x02 = core 1) and priority changed. Applied later with `on`/`slay` on the production VM, only after approval." },
         { id: "approve", target: "#hitl-approve-btn", action: true, done: isSafe, title: "Your turn: approve ✓",
-          text: "A human must say yes before the fix is used. That human is you!",
+          text: "A person must say yes before the fix is used. That person is you!",
+          tech: "Human-in-the-loop: approval is logged in the SQLite audit trail, then the policy is deployed to the production QNX VM and the probe runs again.",
           doText: "Click the glowing button “Approve & Unlock”." },
         { target: ["#gate-badge", "#lat-val", "#deadline-val"], needs: () => approved && isSafe(), title: "Safe again! 🟢",
-          text: "The fix now runs on the real QNX computer, and the safety program is on time again." },
+          text: "The fix is now on the real QNX computer. The safety program is on time again.",
+          tech: "Post-apply probe on the production VM: max latency back under the SLA, gate = SAFE TO DEPLOY." },
         { target: "#tour-btn", title: "That’s it! 🎉",
-          text: "You ran the whole demo. Click this “Tutorial” button any time to see the tour again." },
+          text: "You did the whole demo. Click “Tutorial” any time to see it again.",
+          tech: "Replay any time via “Tutorial”. Raw QNX output and health numbers are under “Engineer Details”; the audit log is under “History”." },
       ];
+      let level = "simple";
+      try { level = localStorage.getItem("qnxgate-tour-level") || "simple"; } catch (e) {}
 
       let idx = -1, timer = null, advancing = false, ui = null, approved = false;
 
@@ -1034,8 +1115,10 @@
         const step = steps[idx], last = idx === steps.length - 1;
         const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
         ui.card.innerHTML =
-          `<div class="tour-count">Step ${idx + 1} of ${steps.length}</div>` +
-          `<h4>${esc(step.title)}</h4><p>${esc(step.text)}</p>` +
+          `<div class="tour-top"><span class="tour-count">Step ${idx + 1} of ${steps.length}</span>` +
+          `<span class="tour-level" role="group" aria-label="Explanation style"><button type="button" data-l="simple" aria-pressed="${level === "simple"}">Simple</button><button type="button" data-l="tech" aria-pressed="${level === "tech"}">Technical</button></span></div>` +
+          `<div class="tour-bar" aria-hidden="true"><i style="width:${Math.round((idx + 1) / steps.length * 100)}%"></i></div>` +
+          `<h4>${esc(step.title)}</h4><p>${esc(level === "tech" && step.tech ? step.tech : step.text)}</p>` +
           (step.action ? `<div class="tour-do">👉 ${esc(step.doText)}</div>` : "") +
           `<div class="tour-nav"><button type="button" class="tour-quit" data-t="quit">Close tour</button><span class="tour-space"></span>` +
           (idx > 0 ? `<button type="button" data-t="back">Back</button>` : "") +
@@ -1045,6 +1128,10 @@
         ui.card.querySelectorAll("button[data-t]").forEach((b) => b.addEventListener("click", () => {
           const t = b.dataset.t;
           if (t === "quit") end(); else if (t === "back") go(idx - 1, -1); else go(idx + 1, 1);
+        }));
+        ui.card.querySelectorAll("button[data-l]").forEach((b) => b.addEventListener("click", () => {
+          level = b.dataset.l; try { localStorage.setItem("qnxgate-tour-level", level); } catch (e) {}
+          render();
         }));
         place();
         const next = ui.card.querySelector(".tour-next");
@@ -1102,7 +1189,8 @@
       window.addEventListener("load", () => {
         let seen = null;
         try { seen = localStorage.getItem("qnxgate-tour-seen"); } catch (e) {}
-        if (!seen || /[?&]tour=1/.test(location.search)) setTimeout(start, 900);
+        // Open by itself only for a first-time human visitor (not for test robots), or with ?tour=1.
+        if ((!seen && !navigator.webdriver) || /[?&]tour=1/.test(location.search)) setTimeout(start, 900);
       });
       return { start, end };
     })();
