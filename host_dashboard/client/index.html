@@ -237,7 +237,7 @@
     #problem-toast { display: none; position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 9999; max-width: min(92vw, 520px);
       background: #7f1d1d; color: #fff; padding: 12px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
     /* Menus keep the same width whatever their options say, so the top bar never jumps */
-    #profile-select { width: 15em; text-overflow: ellipsis; }
+    #profile-select { width: 14em; text-overflow: ellipsis; }
     #theme-select { width: 9.5em; }
     #size-select { width: 12.5em; }
     /* Until the first answer arrives, show only the "measuring" message, not empty boxes */
@@ -299,15 +299,14 @@
     </div>
     <div class="nav-pills">
       <div class="nav-group">
-        <span class="tip tip-down" data-tip="Industry Scenarios &amp; Stress Test:&#10;• Automotive SDV (16 ms): AI camera update delaying forward-collision braking alerts.&#10;• ICU Ventilator (5 ms): Hospital telemetry upload delaying patient breathing pressure control.&#10;• Robot E-Stop (2 ms): Camera inspection stalling emergency robot braking.&#10;• Avionics Bus (4 ms): Cabin satellite traffic delaying wing/rudder flight adjustments.&#10;• Smart Grid (3 ms): Analytics workload delaying substation surge-breaker trip.&#10;• Blind Stress Test: Spawns random unnamed processes to prove zero-keyword AI generalization.&#10;&#10;With live QNX, only Automotive runs on the real system. The others are marked &#8220;demo mode only&#8221;.">?</span>
-        <select id="profile-select" onchange="onProfileChange()">
-          <option value="automotive" selected>🏭 Choose scenario</option>
-          <option value="automotive">Automotive SDV (16,000 µs)</option>
-          <option value="medical">ICU Ventilator (5,000 µs)</option>
-          <option value="robotics">Robot E-Stop (2,000 µs)</option>
-          <option value="aerospace">Avionics Flight Bus (4,000 µs)</option>
-          <option value="energy">Smart Grid Breaker (3,000 µs)</option>
-          <option value="blind">🎲 Blind Stress Test (Randomized)</option>
+        <span class="tip tip-down" data-tip="Industry Scenarios &amp; Stress Test:&#10;• 🚗 Car (16 ms): AI camera update delaying forward-collision braking alerts.&#10;• 🏥 Ventilator (5 ms): Hospital telemetry upload delaying patient breathing pressure control.&#10;• 🤖 Robot E-Stop (2 ms): Camera inspection stalling emergency robot braking.&#10;• ✈️ Airplane (4 ms): Cabin satellite traffic delaying wing/rudder flight adjustments.&#10;• ⚡ Power Grid (3 ms): Analytics workload delaying substation surge-breaker trip.&#10;• 🎲 Random Stress Test: Spawns random unnamed processes to prove zero-keyword AI generalization.&#10;&#10;With live QNX, only Car runs on the real system. The others are marked &#8220;demo mode only&#8221;.">?</span>
+        <select id="profile-select" onchange="onProfileChange()" aria-label="Scenario">
+          <option value="automotive" selected>🚗 Car · 16 ms</option>
+          <option value="medical">🏥 Ventilator · 5 ms</option>
+          <option value="robotics">🤖 Robot E-Stop · 2 ms</option>
+          <option value="aerospace">✈️ Airplane · 4 ms</option>
+          <option value="energy">⚡ Power Grid · 3 ms</option>
+          <option value="blind">🎲 Random Stress Test</option>
         </select>
       </div>
       <div class="nav-group">
@@ -361,7 +360,7 @@
         </div>
 
         <div style="display:inline-flex;align-items:center;justify-content:center;gap:8px;">
-          <span class="tip" data-tip="How Fast is a Microsecond (µs)?&#10;• 1,000 µs = 1 millisecond (a human eye blink takes 300,000 µs).&#10;• This number shows the slowest reaction time recorded during safety checks.&#10;• Staying below the Hard Safety Deadline means the product is safe to ship.">?</span>
+          <span class="tip" data-tip="How Fast is a Microsecond (µs)?&#10;• 1,000 µs = 1 millisecond (a human eye blink takes 300,000 µs).&#10;• This number shows the slowest reaction time recorded during safety checks.&#10;• Staying below the Hard Safety Deadline means the product is safe to ship.&#10;• With live QNX, every refresh is a brand-new real measurement, so the number changes a little each time (like a stopwatch). What matters is that it stays under the deadline.">?</span>
           <div id="lat-val" class="latency-big" aria-live="polite">-- µs</div>
         </div>
         <div id="deadline-val" class="deadline-caption">Hard Safety Deadline: 16,000 µs (safety_cluster)</div>
@@ -750,7 +749,8 @@
         qb.title = "Demo mode: no QNX connected, the numbers are simulated";
       }
       document.getElementById("lat-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
-      document.getElementById("deadline-val").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})`;
+      document.getElementById("deadline-val").textContent = `Hard Safety Deadline: ${Number(data.deadline_us).toLocaleString()} µs (${data.safety_proc})` +
+        (data.qnx_live ? ` · measured on QNX at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "");
       document.getElementById("exec-industry").textContent = data.label || "Safety-Critical RTOS";
       document.getElementById("risk-sub").textContent = data.recall_risk_usd || "";
       document.getElementById("kpi-misses").textContent = data.misses ?? (b ? 14 : 0);
