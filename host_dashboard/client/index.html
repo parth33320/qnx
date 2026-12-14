@@ -21,14 +21,15 @@
       --paper: oklch(0.22 0.05 258); --paper-ink: oklch(0.97 0.01 250);
       --scene: radial-gradient(ellipse at 50% 22%, oklch(0.28 0.09 255), oklch(0.08 0.02 260) 76%);
     }
+    /* Daylight = high-contrast light theme (all text at least 4.5:1 on white, most 7:1+) */
     [data-theme="daylight"] {
-      --background: oklch(0.95 0.01 240); --foreground: oklch(0.18 0.02 245); --card: oklch(0.99 0.005 240);
-      --primary: oklch(0.50 0.17 225); --primary-foreground: oklch(0.99 0 0); --muted-foreground: oklch(0.45 0.02 245);
-      --border: oklch(0.25 0.03 245 / 16%); --paper: oklch(0.99 0.005 240); --paper-ink: oklch(0.18 0.02 245);
-      --scene: radial-gradient(ellipse at 50% 20%, oklch(0.99 0.01 220), oklch(0.90 0.015 240) 80%);
-      --success: oklch(0.52 0.15 152); --amber: oklch(0.56 0.14 62); --destructive: oklch(0.55 0.21 27);
-      --panel: oklch(0.96 0.008 240); --panel-strong: oklch(0.92 0.012 240); --track: oklch(0.89 0.01 240);
-      --danger-text: #b91c1c; --cell-ink: #ffffff; --tension-edge: oklch(0.80 0.09 25);
+      --background: #eef2f7; --foreground: #0f172a; --card: #ffffff;
+      --primary: #0b5cad; --primary-foreground: #ffffff; --muted-foreground: #334155;
+      --border: #94a3b8; --paper: #ffffff; --paper-ink: #0f172a;
+      --scene: linear-gradient(#f4f7fb, #e8eef5);
+      --success: #166534; --amber: #92400e; --destructive: #b91c1c;
+      --panel: #f8fafc; --panel-strong: #e2e8f0; --track: #e2e8f0;
+      --danger-text: #b91c1c; --cell-ink: #ffffff; --tension-edge: rgba(185, 28, 28, 0.16);
     }
     * { box-sizing: border-box; border-color: var(--border); }
     body { margin: 0; min-height: 100vh; background: var(--scene); background-color: var(--background); color: var(--foreground); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; flex-direction: column; overflow-x: hidden; }
@@ -158,6 +159,58 @@
     .drawer-sec { margin-top: 22px; }
     .drawer-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted-foreground); margin-bottom: 8px; }
     ul.obs-list { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--muted-foreground); line-height: 1.6; }
+
+    /* ---------- Readability: bigger small text in every theme ---------- */
+    .viz-title { font-size: 12px; }
+    .viz-stat, .deadline-caption { font-size: 13.5px; }
+    .viz-stat, .viz-title { white-space: nowrap; }
+    .step-node { font-size: 13px; padding: 9px 8px; }
+    .m-tab { font-size: 12px; padding: 5px 12px; }
+    .w-cell { height: 22px; font-size: 11px; }
+    .db-meta { font-size: 12.5px; }
+    .db-val-left, .db-val-right { font-size: 11.5px; }
+    .sla-limit-tag { font-size: 10.5px; }
+    .kpi-box span { font-size: 11px; }
+    .kpi-box { font-size: 15px; }
+    table.tm-table { font-size: 13px; }
+    table.tm-table th { font-size: 11px; }
+    .lane-row, .lane-seg { font-size: 11.5px; }
+    .tip { width: 22px; height: 22px; font-size: 12px; }
+    .tip::after { font-size: 13px; width: 340px; }
+    .spec-chip span { font-size: 11px; opacity: 0.8; }
+    .attempt-line { font-size: 13px; }
+    :focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+    /* ---------- Daylight: solid surfaces and strong outlines ---------- */
+    [data-theme="daylight"] .focal-card,
+    [data-theme="daylight"] .paper-sheet { background: #ffffff; backdrop-filter: none; border: 1.5px solid #64748b; box-shadow: 0 18px 40px -22px rgba(15, 23, 42, 0.35); }
+    [data-theme="daylight"] .viz-panel,
+    [data-theme="daylight"] details.eng-drawer,
+    [data-theme="daylight"] .tm-table-wrap,
+    [data-theme="daylight"] .kpi-box { border: 1px solid #94a3b8; }
+    [data-theme="daylight"] select,
+    [data-theme="daylight"] .pill-btn { background: #ffffff; border: 1.5px solid #64748b; color: #0f172a; backdrop-filter: none; }
+    [data-theme="daylight"] .pill-live { color: #166534; border-color: #166534; }
+    [data-theme="daylight"] .step-node { background: #ffffff; border: 1.5px solid #94a3b8; color: #334155; }
+    [data-theme="daylight"] .step-node.active { background: #0b5cad; border-color: #0b5cad; color: #ffffff; }
+    [data-theme="daylight"] .step-node.done { background: #f0fdf4; border-color: #166534; color: #166534; }
+    [data-theme="daylight"] .step-node.fault { background: #b91c1c; border-color: #b91c1c; color: #ffffff; }
+    [data-theme="daylight"] .status-ok { background: #166534; border-color: #166534; color: #ffffff; }
+    [data-theme="daylight"] .status-blocked { background: #b91c1c; border-color: #b91c1c; color: #ffffff; }
+    [data-theme="daylight"] .risk-badge { background: #fef3c7; color: #78350f; border: 1.5px solid #b45309; }
+    [data-theme="daylight"] .sla-headline { background: #ffffff; border: 1.5px solid #64748b; }
+    [data-theme="daylight"] .tip { background: #ffffff; border: 1.5px solid #64748b; color: #0b5cad; }
+    [data-theme="daylight"] .m-tab:disabled { opacity: 1; color: #64748b; }
+    [data-theme="daylight"] .seg-idle { opacity: 1; color: #334155; }
+    [data-theme="daylight"] .waffle-grid { background: #f1f5f9; }
+    [data-theme="daylight"] .sla-limit-line { border-left-color: #92400e; }
+    [data-theme="daylight"] .cine-spot { display: none; }
+    [data-theme="daylight"] details.eng-drawer summary { color: #0b5cad; }
+
+    /* People who turn off animations in their OS get a calm, still screen */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -238,7 +291,7 @@
             <div class="viz-header">
               <div class="viz-title-wrap">
                 <span id="matrix-tip" class="tip" data-tip="1,000 Brake &amp; Collision Checks:&#10;• Scales the live safety_cluster sample telemetry into a 1,000-check reliability view (50 × 20).&#10;• Green Square = Collision alert fired within 16 ms.&#10;• Red Square = Brake warning lagged behind radar sensor.&#10;• Toggle 'After Fix' once AI verification completes to compare.">?</span>
-                <span class="viz-title">30 Safety Checks (1:1 Samples)</span>
+                <span class="viz-title">30 Safety Checks</span>
               </div>
               <span class="viz-stat" id="waffle-stat">30 / 30 Met</span>
             </div>
