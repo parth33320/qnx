@@ -86,6 +86,10 @@
 
     .latency-big { font-family: ui-monospace, Consolas, monospace; font-size: clamp(2.2rem, 4.2vw, 3.1rem); font-weight: 800; margin: 4px 0 2px; }
     .deadline-caption { font-size: 12.5px; color: var(--muted-foreground); margin-bottom: 16px; }
+    .typical-caption { font-size: 12.5px; color: var(--muted-foreground); margin: -22px 0 26px; font-variant-numeric: tabular-nums; }
+    .typical-caption:empty { display: none; }
+    .typical-caption b { color: var(--foreground); }
+    [data-theme="daylight"] .typical-caption { color: #334155; }
 
     /* CEO Visual Grid: Single Interactive Waffle Matrix + SLA Dumbbell Chart */
     .ceo-viz-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; margin: 14px 0; text-align: left; }
@@ -552,6 +556,7 @@
           <div id="lat-val" class="latency-big" aria-live="polite">-- µs</div>
         </div>
         <div id="deadline-val" class="deadline-caption">Slowest answer time. Limit: 16,000 µs (16 ms)</div>
+        <div id="typical-val" class="typical-caption" title="From the same 30 real QNX checks. The release decision still uses the slowest one, because a safety program must never be late."></div>
         <div class="cta-stack">
           <div id="step1-actions" class="with-tip">
             <span class="tip" data-tip="Test Triggers:&#10;• Send a bad update: starts a program that keeps the safety program’s CPU core busy (like a heavy camera app), and opens a Jira ticket.&#10;• Random Stress Test (scenario menu): starts 2–4 random programs with no names, to show the AI still finds the fix.">?</span>
@@ -1217,6 +1222,15 @@
       document.getElementById("lat-val").textContent = Number(data.max_latency_us).toLocaleString() + " µs";
       document.getElementById("deadline-val").textContent = `Slowest answer time. Limit: ${Number(data.deadline_us).toLocaleString()} µs (${Math.round(data.deadline_us / 1000)} ms)` +
         (data.qnx_live ? ` · checked on QNX at ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : "");
+      // Typical (median) and 95% time from the same 30 real checks, so one emulator hiccup does not hide the real picture.
+      const tv = document.getElementById("typical-val");
+      const smp = Array.isArray(data.samples_us) ? data.samples_us.map(Number).filter((v) => v >= 0).sort((a, z) => a - z) : [];
+      if (data.qnx_live && smp.length >= 10) {
+        const q = (p) => smp[Math.min(smp.length - 1, Math.ceil(p * smp.length) - 1)];
+        const med = smp.length % 2 ? smp[(smp.length - 1) / 2] : Math.round((smp[smp.length / 2 - 1] + smp[smp.length / 2]) / 2);
+        const late = smp.filter((v) => v > Number(data.deadline_us)).length;
+        tv.innerHTML = `Typical (median): <b>${Math.round(med).toLocaleString()} µs</b> · 95% of checks under <b>${Math.round(q(0.95)).toLocaleString()} µs</b> · <b>${late} of ${smp.length}</b> late`;
+      } else tv.textContent = "";
       document.getElementById("exec-industry").textContent = data.label || "Safety-Critical RTOS";
       document.getElementById("risk-sub").textContent = String(data.recall_risk_usd || "").replace("Recall Exposure", "recall risk");
       document.getElementById("kpi-misses").textContent = data.misses ?? (b ? 14 : 0);
