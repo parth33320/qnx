@@ -1176,7 +1176,7 @@
         return `<li><details class="audit-item" data-id="${esc(t.proposal_id)}"${openIds.has(t.proposal_id) ? " open" : ""}>
           <summary>
             <span class="audit-top"><span>${scn[0]} ${esc(scn[1])} · ${us(t.before_us)} → ${us(t.after_us)}</span>
-              ${t.approved ? `<span class="audit-tag ok">✓ Approved</span>` : pendingOpts[t.proposal_id] ? `<span class="audit-tag pend">⏳ Waiting for approval</span>` : `<span class="audit-tag wait">Not approved</span>`}</span>
+              ${t.approved ? `<span class="audit-tag ok">✓ Approved</span>` : pendingOpts[t.proposal_id] ? `<span class="audit-tag pend">⏳ Waiting for approval</span>` : `<span class="audit-tag wait" title="This suggestion was never approved, and it can no longer be approved (old problem, or the dashboard was restarted).">Not approved · expired</span>`}</span>
             <span class="audit-sub">${when(t.created_at)}${better ? ` · ${esc(better)}` : ""}${f.measured_on ? ` · ${String(f.measured_on).startsWith("real") ? "🟢 real QNX" : "demo"}` : ""} · click for details</span>
           </summary>
           <div class="audit-body">
@@ -1187,7 +1187,7 @@
               <dt>Tested result</dt><dd>${us(t.after_us)} on the sandbox QNX ${passed ? "✅ under the limit" : "⚠️ still over the limit"}</dd>
               <dt>Suggested by</dt><dd>${esc(cleanSource(f.source) || "AI")}${f.inference_ms != null ? ` (${esc(f.inference_ms)} ms)` : ""}</dd>
               <dt>Suggested at</dt><dd>${when(t.created_at)}</dd>
-              <dt>Approved</dt><dd>${t.approved ? `Yes, by a person${t.approved_at ? ` at ${when(t.approved_at)}` : ""}` : pendingOpts[t.proposal_id] ? "Not yet: this tested fix is waiting for a person" : "No (nothing was changed on the real QNX)"}</dd>
+              <dt>Approved</dt><dd>${t.approved ? `Yes, by a person${t.approved_at ? ` at ${when(t.approved_at)}` : ""}` : pendingOpts[t.proposal_id] ? "Not yet: this tested fix is waiting for a person" : "No, and it can no longer be approved: it was for an older problem (or the dashboard was restarted), so nothing was changed on QNX. For a new fix: “Send a bad update”, then “Let AI find a fix”."}</dd>
               ${pids.length ? `<dt>Programs (PID)</dt><dd>${pids.map(esc).join(", ")}</dd>` : ""}
               <dt>Technical</dt><dd>runmask ${esc(f.cpu_runmask || "—")}, priority ${esc(f.new_priority ?? "—")}${f.aps_budget_pct != null ? `, CPU budget ${esc(f.aps_budget_pct)}% (sporadic scheduling)` : ""}</dd>
               <dt>ID</dt><dd><code>${esc(t.proposal_id)}</code></dd>
