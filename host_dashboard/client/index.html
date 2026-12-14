@@ -744,11 +744,13 @@
           : `<div class="lc-empty">The time of each check is not available for this view yet.</div>`;
         return;
       }
-      const W = 300, H = 128, L = 34, R = 8, T = 10, B = 18;
-      const top = Math.max(deadline * 1.25, Math.max(...times) * 1.08);
+      const W = 300, H = 128, L = 48, R = 8, T = 10, B = 18;
+      const raw = Math.max(deadline * 1.25, Math.max(...times) * 1.08);
+      const step = raw > 20000 ? 5000 : raw > 5000 ? 1000 : 100;
+      const top = Math.ceil(raw / step) * step;  // a round number for the top of the scale
       const x = (i) => L + (times.length === 1 ? 0 : (i / (times.length - 1)) * (W - L - R));
       const y = (v) => T + (1 - v / top) * (H - T - B);
-      const fmt = (v) => v >= 1000 ? `${(v / 1000).toFixed(v >= 10000 ? 0 : 1)} ms` : `${Math.round(v)} µs`;
+      const fmt = (v) => `${Math.round(v).toLocaleString()} µs`;  // same unit as the big number above
       const yl = y(deadline);
       const pts = times.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
       const dots = times.map((v, i) => `<circle class="${v > deadline ? "lc-late" : "lc-ok"}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${v > deadline ? 3.4 : 2.6}"><title>Check ${i + 1}: ${Number(v).toLocaleString()} µs (${v > deadline ? "too late" : "on time"})</title></circle>`).join("");
