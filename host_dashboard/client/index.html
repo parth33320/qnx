@@ -207,6 +207,13 @@
     [data-theme="daylight"] .cine-spot { display: none; }
     [data-theme="daylight"] details.eng-drawer summary { color: #0b5cad; }
 
+    /* Text size control (Normal / Large / Extra large) */
+    :root { --ui-scale: 1; }
+    nav, main, .drawer { zoom: var(--ui-scale); }
+    body .tour-card { width: min(calc(390px * var(--ui-scale)), calc(100vw - 24px)); font-size: calc(15px * var(--ui-scale)); }
+    body .tour-card h4 { font-size: calc(18px * var(--ui-scale)); }
+    body .tour-nav button { font-size: calc(14px * var(--ui-scale)); }
+
     /* People who turn off animations in their OS get a calm, still screen */
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -241,6 +248,13 @@
           <option value="obsidian">Obsidian</option>
           <option value="cobalt">Cobalt</option>
           <option value="daylight">Daylight</option>
+        </select>
+      </div>
+      <div class="nav-group">
+        <select id="size-select" onchange="setTextSize(this.value)" title="Make all text and buttons bigger" aria-label="Text size">
+          <option value="1">🔍 Text: Normal</option>
+          <option value="1.15">🔍 Text: Large</option>
+          <option value="1.3">🔍 Text: Extra large</option>
         </select>
       </div>
       <div class="nav-group">
@@ -453,6 +467,14 @@
     function setTheme(t) { document.documentElement.setAttribute("data-theme", t); localStorage.setItem("qnx-console-theme", t); }
     const saved = localStorage.getItem("qnx-console-theme");
     if (saved) { setTheme(saved); document.getElementById("theme-select").value = saved; }
+    // Text size: scales the whole dashboard (every theme, demo and live mode). Saved like the theme.
+    function setTextSize(v) {
+      const s = ["1", "1.15", "1.3"].includes(String(v)) ? String(v) : "1";
+      document.documentElement.style.setProperty("--ui-scale", s);
+      localStorage.setItem("qnx-text-size", s);
+      document.getElementById("size-select").value = s;
+    }
+    setTextSize(localStorage.getItem("qnx-text-size") || "1");
     function toggleDrawer(o) { document.getElementById("drawer-bg").style.display = o ? "block" : "none"; document.getElementById("obs-drawer").classList.toggle("open", o); }
     function flipBack() { document.getElementById("hitl-card").style.display = "none"; document.getElementById("gate-card").style.display = "block"; }
 
@@ -800,7 +822,7 @@
 
       const steps = [
         { title: "Welcome! 👋",
-          text: "This short tour shows you how to use QNX-Gate. The screen goes grey, and only the part we talk about lights up. Click Next to go on." },
+          text: "This short tour shows you how to use QNX-Gate. The screen goes grey, and only the part we talk about lights up. Click Next to go on. Tip: use “🔍 Text” at the top to make everything bigger." },
         { target: "#qnx-badge", title: "Real or pretend?",
           text: "“QNX 8.0 QEMU Live” = the numbers come from a real QNX computer. “QNX 8.0 Twin” = pretend numbers (no QNX connected)." },
         { target: "#workflow-rail", title: "The 4 steps",
